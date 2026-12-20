@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Aqua Dive</title>
+<meta name="claude:search" content="Aqua Dive is a colorful kids' diving game. You swim as a scuba diver through the real ocean light zones, from the Sunlight Zone down to the deep Trench Zone, catch real sea creatures like anglerfish, giant squid and dumbo octopus with a spear gun, and drag them in a bag back to your aquarium. Watch your air meter, earn coins from visitors, and buy better spear guns, bigger bags, air tanks and aquarium tanks. Big buttons and short words for young players.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sea:#0a9fc4;--deep:#04466b;--sun:#ffd23f;--coral:#ff6b57;--ink:#06304a;--paper:#eafaff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--sea);color:#fff;flex-wrap:wrap}
+header h1{margin:0;font-size:26px;line-height:1;font-weight:800;margin-right:auto;letter-spacing:.5px}
+.pill{display:flex;align-items:center;gap:8px;background:rgba(0,40,70,.35);border-radius:99px;padding:4px 14px 4px 6px;font-weight:800;font-size:20px}
+.coin{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,var(--sun) 45%,#e0a400);border:2px solid #b37f00}
+.bagi{width:26px;height:26px;border-radius:8px 8px 12px 12px;background:#8a5a2b;border:2px solid #5d3a17;position:relative}
+.bagi i{position:absolute;left:0;right:0;bottom:0;background:#ffb347;border-radius:0 0 9px 9px}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+#dive canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;background:var(--deep)}
+nav button,.big{font:inherit;font-weight:800;font-size:22px;border:0;border-radius:18px;min-height:56px;cursor:pointer;color:var(--ink);background:#bdeffd;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+nav button.on{background:var(--sun)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.fab{position:absolute;font:inherit;font-weight:800;border:0;border-radius:50%;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);touch-action:none}
+#shoot{right:16px;bottom:18px;width:104px;height:104px;background:var(--coral);color:#fff;font-size:24px}
+#up{right:130px;bottom:30px;width:80px;height:80px;background:var(--sun);color:var(--ink);font-size:19px;line-height:1}
+#up.go{background:#7dffb0}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:800;font-size:22px;padding:10px 22px;border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.2);pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;max-width:92%;z-index:5}
+#toast.on{opacity:1}
+.page{height:100%;overflow-y:auto;background:var(--paper);padding:0 0 30px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+h2{font-size:34px;line-height:1.05;margin:18px 0 6px;font-weight:800}
+h3{font-size:24px;margin:22px 0 8px;font-weight:800}
+.lead{font-size:19px;margin:0 0 10px}
+#tankbox{position:relative;height:clamp(220px,42vh,380px);background:#06304a;border:6px solid #7a5230;border-radius:18px;overflow:hidden;margin-top:10px}
+#tank{width:100%;height:100%;display:block}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stat{background:#fff;border-radius:16px;padding:8px 16px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.stat b{font-size:26px;display:block;line-height:1.1}
+.zonehead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:22px 0 8px;padding:8px 14px;border-radius:14px;color:#fff}
+.zonehead b{font-size:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#fff;border-radius:16px;padding:8px;box-shadow:0 3px 0 rgba(0,0,0,.08);text-align:center}
+.card canvas{width:100%;height:80px;border-radius:10px;display:block}
+.card b{display:block;font-size:18px;line-height:1.15;margin-top:4px}
+.card small{display:block;font-size:14px;line-height:1.25;color:#33566b}
+.card .tag{font-size:14px;font-weight:700;color:#0a7a9a}
+.shoprow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.shoprow.own{background:#d9ffe8}
+.shoprow canvas{width:64px;height:48px}
+.shoprow b{font-size:21px;display:block;line-height:1.1}
+.shoprow span{font-size:16px;color:#33566b}
+.buy{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:14px;min-height:50px;min-width:110px;padding:0 14px;cursor:pointer;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.2);display:flex;align-items:center;gap:6px;justify-content:center}
+.buy .coin{width:20px;height:20px}
+.buy:disabled{background:#d5dde2;color:#6b7f8a;cursor:default;box-shadow:none}
+.done{font-weight:800;color:#138a48;font-size:18px;padding:0 8px}
+#help{position:absolute;inset:0;background:rgba(2,30,50,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#help.on{display:flex}
+#help div{background:#fff;border-radius:24px;padding:22px;max-width:460px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#help h2{margin-top:0}
+#help ol{font-size:19px;padding-left:24px;margin:8px 0 16px}
+#help .big{width:100%;background:var(--sun)}
+.note{font-size:14px;color:#33566b;margin-top:14px}
+@media(max-width:520px){header h1{font-size:21px}.pill{font-size:17px}#shoot{width:88px;height:88px;font-size:20px}#up{right:112px;width:70px;height:70px;font-size:16px}nav button{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Aqua Dive</h1>
+  <div class="pill" title="Coins"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="pill" title="Bag"><span class="bagi"><i id="bagfill"></i></span><span id="bagtxt">0/5</span></div>
+ </header>
+ <main>
+  <section id="dive" class="view on">
+   <canvas id="sea" aria-label="Ocean. Swim with arrow keys or by holding your finger on the screen."></canvas>
+   <button id="up" class="fab" aria-label="Swim up to the boat">Swim<br>up</button>
+   <button id="shoot" class="fab" aria-label="Shoot spear">SHOOT</button>
+   <div id="toast"></div>
+  </section>
+  <section id="aqua" class="view">
+   <div class="page"><div class="wrap">
+    <h2>My Aquarium</h2>
+    <p class="lead">Visitors pay coins every second to see your fish. Rare fish from deep down earn the most!</p>
+    <div id="tankbox"><canvas id="tank"></canvas></div>
+    <div class="stats" id="stats"></div>
+    <h3>Fish Book</h3>
+    <p class="lead">Catch every sea creature! Each zone is a real layer of the ocean.</p>
+    <div id="book"></div>
+   </div></div>
+  </section>
+  <section id="shop" class="view">
+   <div class="page"><div class="wrap">
+    <h2>Shop</h2>
+    <p class="lead">Better spear guns reach deeper fish. Bigger bags carry heavier fish. Bigger air tanks let you stay down longer.</p>
+    <h3>Spear guns</h3><div id="guns"></div>
+    <h3>Bags</h3><div id="bags"></div>
+    <h3>Air tanks</h3><div id="airs"></div>
+    <h3>Aquarium tanks</h3><div id="tanks"></div>
+    <p class="note">Game by Everest. Zones and sea creatures are from the real ocean.</p>
+   </div></div>
+  </section>
+  <div id="help"><div>
+   <h2>Welcome, diver!</h2>
+   <ol>
+    <li>Swim with the arrow keys, or hold your finger where you want to go.</li>
+    <li>Press SHOOT (or Space) to catch a fish with your spear.</li>
+    <li>Watch your air! Swim up to your boat before it runs out, and bring the bag to your aquarium.</li>
+    <li>Buy better spear guns to dive deeper, bigger bags for heavy fish, and bigger air tanks!</li>
+   </ol>
+   <button class="big" id="go">Let's dive!</button>
+  </div></div>
+ </main>
+ <nav>
+  <button data-v="dive" class="on">Dive</button>
+  <button data-v="aqua">Aquarium</button>
+  <button data-v="shop">Shop</button>
+ </nav>
+</div>
+<script>
+{
+const TAU=Math.PI*2, $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- the real ocean zones ---------- */
+const ZONES=[
+ {name:'Sunlight Zone',sci:'Epipelagic',lo:0,hi:200,top:'#45d0ef',bot:'#1d97cc',dark:0},
+ {name:'Twilight Zone',sci:'Mesopelagic',lo:200,hi:1000,top:'#1d86c0',bot:'#164f80',dark:.45},
+ {name:'Midnight Zone',sci:'Bathypelagic',lo:1000,hi:4000,top:'#123d6a',bot:'#0b2042',dark:.86},
+ {name:'Abyss',sci:'Abyssopelagic',lo:4000,hi:6000,top:'#0c1a3c',bot:'#081128',dark:.92},
+ {name:'Trench Zone',sci:'Hadal',lo:6000,hi:11000,top:'#0a1230',bot:'#040818',dark:.95}];
+
+/* ---------- sea creatures (z = zone, w = weight, v = coins) ---------- */
+const SP=[
+ {id:'sardine',n:'Sardine',z:0,k:'fish',col:'#a9bfd3',b:'#e8f0f7',h:7,s:13,w:1,v:2,p:6,f:'Swims in giant groups called schools.'},
+ {id:'clown',n:'Clownfish',z:0,k:'fish',col:'#ff7b1c',stripes:[9,-3,-14],h:10,s:16,w:1,v:4,p:5,f:'Hides safely in stinging sea anemones.'},
+ {id:'tang',n:'Blue Tang',z:0,k:'fish',col:'#2e6bff',tail:'#ffd23f',fin:'#1b3ea8',h:12,s:17,w:2,v:5,p:4,f:'Bright blue with a yellow tail.'},
+ {id:'puffer',n:'Pufferfish',z:0,k:'puffer',col:'#e8cf6a',s:17,w:2,v:8,p:3,f:'Puffs up like a spiky ball when scared.'},
+ {id:'tuna',n:'Tuna',z:0,k:'fish',col:'#2f4a78',b:'#d7e2ee',tail:'#2f4a78',fin:'#ffd23f',h:9,s:32,w:12,v:14,p:1.5,f:'Can swim faster than a car in town.'},
+ {id:'sunfish',n:'Ocean Sunfish',z:0,k:'sunfish',col:'#9fb0c0',s:38,w:30,v:25,p:.7,f:'One of the heaviest bony fish in the world!'},
+
+ {id:'lantern',n:'Lanternfish',z:1,k:'fish',col:'#556f8a',b:'#9fb6c9',h:7,s:14,w:1,v:18,p:5,glow:'#7fe8ff',gp:[[8,5],[2,6],[-4,6],[-10,5]],f:'Has little lights along its body.'},
+ {id:'hatchet',n:'Hatchetfish',z:1,k:'hatchet',col:'#c5d3e0',s:15,w:1,v:24,p:4,glow:'#8fd8ff',gp:[[4,9],[-2,10],[-8,8]],f:'Thin as a coin, with a glowing belly.'},
+ {id:'firefly',n:'Firefly Squid',z:1,k:'squid',col:'#3b5bd9',s:15,w:1,v:32,p:3,glow:'#5ecbff',gp:[[14,0],[6,-4],[6,4],[-2,0],[-24,0]],f:'Sparkles with tiny blue lights.'},
+ {id:'barrel',n:'Barreleye',z:1,k:'barreleye',col:'#5e7282',s:19,w:2,v:45,p:2,f:'Has a see-through head!'},
+ {id:'sword',n:'Swordfish',z:1,k:'sword',col:'#3d557a',s:36,w:25,v:70,p:1,f:'Uses its long sword nose to hunt.'},
+
+ {id:'viper',n:'Viperfish',z:2,k:'viper',col:'#2f4058',s:22,w:2,v:80,p:4,glow:'#7ab8ff',gp:[[4,6],[-4,6],[-12,5]],f:'Its fangs are too big to fit in its mouth!'},
+ {id:'fang',n:'Fangtooth',z:2,k:'fang',col:'#6a4038',s:19,w:2,v:100,p:4,f:'Has huge teeth for its small size.'},
+ {id:'angler',n:'Anglerfish',z:2,k:'angler',col:'#4a3a30',s:24,w:5,v:150,p:3,glow:'#fff27a',gp:[[19,-21,1.6]],f:'Uses a glowing light on its head to catch food.'},
+ {id:'vampire',n:'Vampire Squid',z:2,k:'squid',col:'#8a1f2e',cape:1,s:22,w:4,v:200,p:2,glow:'#7fc8ff',gp:[[-12,-5],[-12,5]],f:'Wraps itself in its cape to hide.'},
+ {id:'gulper',n:'Gulper Eel',z:2,k:'gulper',col:'#1e2537',s:36,w:6,v:260,p:1.5,glow:'#ff6fae',gp:[[-38,0,1.4]],f:'Its giant mouth can gulp food bigger than itself.'},
+ {id:'giant',n:'Giant Squid',z:2,k:'squid',col:'#c4473a',big:1,s:60,w:90,v:600,p:.6,f:'Its eyes are as big as dinner plates!'},
+
+ {id:'seapig',n:'Sea Pig',z:3,k:'seapig',col:'#f5a5b8',floor:1,s:19,w:3,v:350,p:4,f:'A sea cucumber that walks on little legs.'},
+ {id:'tripod',n:'Tripod Fish',z:3,k:'tripod',col:'#8d7a62',floor:1,s:21,w:4,v:450,p:3,f:'Stands on the sea floor on three long fins.'},
+ {id:'rattail',n:'Rattail',z:3,k:'rattail',col:'#8592a3',s:28,w:8,v:550,p:3,f:'Has a big head and a long, thin rat tail.'},
+ {id:'dumbo',n:'Dumbo Octopus',z:3,k:'dumbo',col:'#f28a5e',s:24,w:6,v:850,p:1.5,f:'Flaps fins that look like elephant ears.'},
+
+ {id:'amphipod',n:'Supergiant Amphipod',z:4,k:'amphipod',col:'#efe9dc',s:20,w:3,v:1000,p:4,f:'A giant shrimp-like bug from the deepest sea.'},
+ {id:'snail',n:'Hadal Snailfish',z:4,k:'snail',col:'rgba(246,196,210,.85)',s:24,w:5,v:1600,p:3,f:'The deepest fish ever filmed, over 8,000 m down!'},
+ {id:'cusk',n:'Deep Cusk Eel',z:4,k:'cusk',col:'#d6cbb9',s:32,w:20,v:2500,p:1.5,f:'One of the deepest fish ever caught.'}];
+const BYID=Object.fromEntries(SP.map(s=>[s.id,s]));
+
+const GUNS=[
+ {n:'Rookie Spear Gun',c:'#c58a4c',p:0},
+ {n:'Steel Spear Gun',c:'#b8c4cf',p:150},
+ {n:'Gold Spear Gun',c:'#ffc83d',p:1200},
+ {n:'Diamond Spear Gun',c:'#7ff0ff',p:8000},
+ {n:'Trench Spear Gun',c:'#ff5fd2',p:40000}];
+const BAGS=[
+ {n:'Little Bag',cap:5,c:'#a87b4f',p:0},
+ {n:'Net Bag',cap:15,c:'#5fb36b',p:100},
+ {n:'Big Bag',cap:40,c:'#4f86d9',p:700},
+ {n:'Super Bag',cap:100,c:'#b05fe0',p:4000},
+ {n:'Mega Bag',cap:250,c:'#ff6b57',p:20000}];
+const AIRS=[
+ {n:'Small Air Tank',sec:45,c:'#9fb0c0',p:0},
+ {n:'Blue Air Tank',sec:75,c:'#4f9dff',p:120},
+ {n:'Big Air Tank',sec:110,c:'#3fd18a',p:900},
+ {n:'Super Air Tank',sec:160,c:'#ffb020',p:5000},
+ {n:'Mega Air Tank',sec:240,c:'#ff5fd2',p:25000}];
+const TANKS=[
+ {n:'Small Tank',m:1,p:0},
+ {n:'Big Tank',m:2,p:400},
+ {n:'Huge Tank',m:3,p:3000},
+ {n:'Giant Tank',m:5,p:15000},
+ {n:'Ocean Dome',m:8,p:60000}];
+
+/* ---------- save ---------- */
+let S={coins:0,gun:0,bag:0,tank:0,air:0,aq:{},bagItems:[],help:0};
+function save(){try{localStorage.setItem('aquadive1',JSON.stringify(S))}catch(e){}}
+function load(d){
+ let o=d&&d.coins!=null?d:null;
+ if(!o){try{o=JSON.parse(localStorage.getItem('aquadive1')||'null')}catch(e){}}
+ if(o)S=Object.assign(S,o);
+ S.bagItems=(S.bagItems||[]).filter(id=>BYID[id]);S.air=S.air||0;S.coins=Math.floor(S.coins);
+}
+const bagW=()=>S.bagItems.reduce((a,id)=>a+BYID[id].w,0);
+const perFish=sp=>Math.max(1,Math.round(sp.v/20));
+const income=()=>Object.entries(S.aq).reduce((a,[id,n])=>a+(BYID[id]?perFish(BYID[id])*n:0),0)*TANKS[S.tank].m;
+const maxAir=()=>AIRS[S.air].sec;
+
+/* ---------- little sound ---------- */
+let AC=null;
+function beep(f=600,d=.12,type='sine',vol=.08){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.6,AC.currentTime+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ---------- drawing helpers ---------- */
+function C(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function E(c,x,y,rx,ry,rot=0){c.beginPath();c.ellipse(x,y,rx,ry,rot,0,TAU);c.fill()}
+function P(c,p){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
+function eye(c,x,y,r,iris='#111'){c.fillStyle='#fff';C(c,x,y,r);c.fillStyle=iris;C(c,x+r*.3,y,r*.58)}
+function teeth(c,x,y,n,len){c.fillStyle='#fff';for(let i=0;i<n;i++){const tx=x-i*3;P(c,[tx,y,tx-1.2,y+len,tx-2.4,y])}}
+
+/* draw a creature in a 40-unit-long space, scaled to half-length s */
+function drawSp(c,sp,x,y,s,dir,t){
+ c.save();c.translate(x,y);c.scale(dir*s/20,s/20);
+ const w=Math.sin(t*7)*2.5, a=sp.col;
+ switch(sp.k){
+ case 'fish':{
+  const h=sp.h||9;
+  c.fillStyle=sp.tail||a;P(c,[-15,0,-27,-h+w*.4,-27,h+w*.4]);
+  c.fillStyle=sp.fin||a;P(c,[-8,-h+2,6,-h+1,-4,-h-6]);
+  c.fillStyle=a;E(c,0,0,19,h);
+  if(sp.b){c.fillStyle=sp.b;E(c,1,h*.42,16,h*.5)}
+  if(sp.stripes){c.save();c.beginPath();c.ellipse(0,0,19,h,0,0,TAU);c.clip();for(const sx of sp.stripes){c.fillStyle='#1a1a1a';c.fillRect(sx-3.2,-h,6.4,h*2);c.fillStyle='#fff';c.fillRect(sx-2.2,-h,4.4,h*2)}c.restore()}
+  eye(c,11,-2.5,3);break}
+ case 'puffer':{
+  c.fillStyle=a;P(c,[-12,0,-22,-6+w*.4,-22,6+w*.4]);
+  c.fillStyle='#c9a93f';for(let i=0;i<14;i++){const g=i/14*TAU;c.save();c.rotate(g);P(c,[13,-1.6,18,0,13,1.6]);c.restore()}
+  c.fillStyle=a;C(c,0,0,14);c.fillStyle='#fff7d6';E(c,0,6,11,6);
+  c.fillStyle='#a07c2a';for(const[px,py]of[[-5,-6],[2,-9],[-9,0],[5,-3]])C(c,px,py,1.5);
+  eye(c,8,-3,3.6);break}
+ case 'sunfish':{
+  c.fillStyle='#7f8f9f';P(c,[-6,-12,2,-14,-6,-34]);P(c,[-6,12,2,14,-6,34]);
+  c.fillStyle=a;E(c,0,0,17,16);c.fillStyle='#c9d4de';E(c,2,6,13,8);
+  c.fillStyle='#8b9bab';E(c,-16,0,4,14);eye(c,10,-4,3);c.fillStyle='#55606b';C(c,16,2,1.5);break}
+ case 'sword':{
+  c.fillStyle=a;P(c,[-14,0,-26,-10+w*.4,-21,0,-26,10+w*.4]);P(c,[-2,-6,10,-6,0,-18]);
+  P(c,[16,-1.6,40,0,16,1.6]);E(c,0,0,19,7);c.fillStyle='#c6d4e3';E(c,1,3,16,3.5);eye(c,12,-2,2.6);break}
+ case 'hatchet':{
+  c.fillStyle='#9fb2c4';P(c,[-12,-2,-20,-7+w*.3,-20,5+w*.3]);
+  c.fillStyle=a;P(c,[15,-5,-6,-12,-13,-4,-13,3,-4,13,13,6]);c.fillStyle='#e8f1f8';P(c,[12,2,-4,12,-10,3]);
+  eye(c,8,-3,4.2);break}
+ case 'barreleye':{
+  c.fillStyle=a;P(c,[-14,0,-25,-7+w*.4,-25,7+w*.4]);E(c,0,2,18,8);
+  c.fillStyle='rgba(190,240,255,.35)';E(c,6,-7,10,8);c.strokeStyle='rgba(220,250,255,.7)';c.lineWidth=1;c.stroke();
+  c.fillStyle='#46ff8c';C(c,3,-7,2.4);C(c,9,-7,2.4);c.fillStyle='#111';C(c,15,1,1.4);break}
+ case 'squid':{
+  const big=sp.big;
+  c.strokeStyle=a;c.lineWidth=big?2.4:2;c.lineCap='round';
+  for(let i=-3;i<=3;i++){c.beginPath();c.moveTo(-8,i*1.2);for(let k=1;k<=6;k++){const px=-8-k*4.2*(big?1.35:1);c.lineTo(px,i*(1.8+k*.5)+Math.sin(t*5+k+i)*1.8)}c.stroke()}
+  if(big){for(const sgn of[-1,1]){c.beginPath();c.moveTo(-8,0);for(let k=1;k<=10;k++)c.lineTo(-8-k*5,sgn*(3+k*.7)+Math.sin(t*4+k)*2);c.stroke()}}
+  if(sp.cape){c.fillStyle='#5a1020';P(c,[-6,-9,-26,-14,-30,0,-26,14,-6,9])}
+  c.fillStyle=a;P(c,[22,0,4,-7,4,7]);E(c,4,0,15,7);P(c,[22,0,14,-9,11,0]);P(c,[22,0,14,9,11,0]);
+  E(c,-7,0,5,6);
+  if(sp.cape)eye(c,-6,-2,3.4,'#3a8dff');else eye(c,-6,-2,big?4.5:3,big?'#0a1a2a':'#111');break}
+ case 'viper':{
+  c.fillStyle=a;P(c,[-15,0,-28,-7+w*.4,-28,7+w*.4]);P(c,[2,-6,6,-6,10,-18]);E(c,0,0,20,6);
+  c.fillStyle='#1b2638';E(c,1,3,16,2.5);
+  c.fillStyle='#fff';P(c,[16,1,15,10,14,1]);P(c,[12,-2,11,-9,10,-2]);P(c,[18,0,17,6,16,0]);
+  eye(c,12,-2.5,3.4,'#2b5fff');break}
+ case 'fang':{
+  c.fillStyle=a;P(c,[-12,0,-24,-8+w*.4,-24,8+w*.4]);E(c,2,0,16,11);
+  c.fillStyle='#2a1512';P(c,[18,-1,9,0,18,6]);teeth(c,17,-1,3,5);c.fillStyle='#fff';P(c,[16,6,15,1,14,6]);P(c,[12,6,11,1,10,6]);
+  eye(c,8,-5,2.6,'#2a2a2a');break}
+ case 'angler':{
+  c.strokeStyle='#6e5a44';c.lineWidth=1.4;c.beginPath();c.moveTo(4,-11);c.quadraticCurveTo(14,-26,19,-21);c.stroke();
+  c.fillStyle=a;P(c,[-12,0,-24,-9+w*.4,-24,9+w*.4]);E(c,0,2,16,13);
+  c.fillStyle='#1c120c';P(c,[17,-3,6,4,17,11]);teeth(c,16,-2,4,4);c.fillStyle='#fff';for(let i=0;i<4;i++){const tx=16-i*3;P(c,[tx,11,tx-1.2,7,tx-2.4,11])}
+  c.fillStyle='#fff27a';C(c,19,-21,2.6);eye(c,6,-5,2.4,'#0b0b0b');break}
+ case 'gulper':{
+  c.strokeStyle=a;c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(4,0);
+  for(let k=1;k<=10;k++)c.lineTo(4-k*4.2,Math.sin(t*5-k*.7)*3*(k/10));c.stroke();
+  c.fillStyle='#ff6fae';C(c,-38,Math.sin(t*5-7)*3,2);
+  c.fillStyle=a;P(c,[2,-4,24,-12+w*.5,10,0,24,12-w*.5,2,4]);c.fillStyle='#090b12';P(c,[22,-10,10,0,22,10]);
+  c.fillStyle=a;C(c,6,0,6);eye(c,9,-2,1.6,'#0b0b0b');break}
+ case 'seapig':{
+  c.fillStyle='#e58aa0';for(let i=-12;i<=12;i+=4)E(c,i,8,2.2,3.5);
+  c.strokeStyle='#e58aa0';c.lineWidth=2;c.lineCap='round';for(const[ax,ay]of[[8,-15],[12,-14],[3,-14]]){c.beginPath();c.moveTo(ax-2,-6);c.lineTo(ax,ay+Math.sin(t*3+ax)*1.5);c.stroke()}
+  c.fillStyle=a;E(c,0,0,17,9);c.fillStyle='#ffd0db';E(c,2,-3,12,4);c.fillStyle='#5a2a35';C(c,13,-2,1.4);break}
+ case 'tripod':{
+  c.strokeStyle='#d8c8b0';c.lineWidth=1.3;
+  c.beginPath();c.moveTo(4,-8);c.lineTo(8,14);c.moveTo(0,-8);c.lineTo(-4,14);c.moveTo(-17,-12);c.lineTo(-22,14);
+  c.moveTo(8,-14);c.quadraticCurveTo(20,-24,30,-20);c.moveTo(8,-14);c.quadraticCurveTo(18,-30,26,-30);c.stroke();
+  c.fillStyle=a;P(c,[-15,-12,-24,-17,-24,-7]);E(c,0,-12,17,5);c.fillStyle='#b8a68c';E(c,1,-10,13,2);eye(c,12,-13,1.6,'#111');break}
+ case 'rattail':{
+  c.fillStyle=a;P(c,[18,1,12,-9,0,-8,-32,w*.4,0,8,12,9]);P(c,[2,-8,8,-8,4,-16]);
+  c.fillStyle='#b6c0cc';E(c,8,4,9,3);eye(c,12,-3,3.6,'#1d2a3a');break}
+ case 'dumbo':{
+  c.save();c.scale(dir,1);
+  const fl=Math.sin(t*4)*.5;c.fillStyle='#e7734a';E(c,-12,-10,7,4,-.4+fl);E(c,12,-10,7,4,.4-fl);
+  c.fillStyle=a;E(c,0,-4,12,12);c.beginPath();c.moveTo(-13,0);
+  for(let i=0;i<=8;i++){const px=-13+i*3.25;c.quadraticCurveTo(px-1.6,12+Math.sin(t*3+i)*2,px,6)}c.lineTo(13,0);c.fill();
+  c.fillStyle='#ffd2bd';E(c,0,-9,6,3);eye(c,-5,-3,2.8);eye(c,5,-3,2.8);c.restore();break}
+ case 'amphipod':{
+  c.strokeStyle='#d8cfbd';c.lineWidth=1.3;
+  for(let i=0;i<6;i++){const lx=10-i*5;c.beginPath();c.moveTo(lx,4);c.lineTo(lx-2,11+Math.sin(t*9+i)*1.5);c.stroke()}
+  c.beginPath();c.moveTo(16,-2);c.quadraticCurveTo(26,-14,30,-8);c.moveTo(16,-2);c.quadraticCurveTo(24,-4,30,2);c.stroke();
+  c.fillStyle=a;for(let i=0;i<7;i++)E(c,12-i*5,-Math.sin(i/6*Math.PI)*3,5,7-i*.5);
+  c.fillStyle='#c7bba3';P(c,[-20,-2,-28,-6,-26,2]);c.fillStyle='#2a2a2a';C(c,15,-3,1.4);break}
+ case 'snail':{
+  c.fillStyle=a;P(c,[0,-8,-28,w*.6,0,8]);E(c,6,0,13,9);
+  c.fillStyle='rgba(255,230,238,.6)';E(c,8,3,8,4);c.fillStyle='rgba(120,60,80,.35)';E(c,4,-1,4,3);
+  c.fillStyle='#262626';C(c,14,-2,1.5);break}
+ case 'cusk':{
+  c.fillStyle=a;P(c,[18,0,12,-7,-2,-7,-32,w*.5,-2,7,12,7]);
+  c.fillStyle='#bfb29c';P(c,[8,-7,-30,-1+w*.5,-2,-8]);P(c,[2,7,-30,1+w*.5,-2,8]);
+  c.fillStyle='rgba(0,0,0,.25)';C(c,13,-2,2.6);c.fillStyle='#fff';C(c,13,-2,1);break}
+ }
+ c.restore();
+}
+function drawGlow(c,sp,x,y,s,dir,t){
+ if(!sp.glow)return;
+ const sc=s/20,pulse=.75+.25*Math.sin(t*3+x*.05);
+ for(const g of sp.gp){
+  let gx=g[0],gy=g[1];if(sp.k==='gulper'&&gx<-30)gy=Math.sin(t*5-7)*3;
+  const px=x+gx*sc*dir,py=y+gy*sc,r=(g[2]||1)*Math.max(4,sc*5)*pulse;
+  const gr=c.createRadialGradient(px,py,0,px,py,r*2.4);gr.addColorStop(0,sp.glow);gr.addColorStop(.35,sp.glow+'99');gr.addColorStop(1,sp.glow+'00');
+  c.fillStyle=gr;C(c,px,py,r*2.4);
+ }
+}
+function drawGun(c,x,y,dir,col,len=26){
+ c.save();c.translate(x,y);c.scale(dir,1);
+ c.fillStyle='#2c3440';c.fillRect(0,-2.5,len,5);c.fillStyle=col;c.fillRect(2,-3.5,len*.55,7);
+ c.fillStyle='#1d232b';c.fillRect(4,2,4,7);
+ c.fillStyle='#d9e2ea';c.fillRect(len,-1,8,2);P(c,[len+8,-3,len+13,0,len+8,3]);
+ c.restore();
+}
+function drawBagShape(c,x,y,r,col,items,t){
+ c.save();c.translate(x,y);
+ const n=Math.min(items.length,6);
+ for(let i=0;i<n;i++){const sp=BYID[items[items.length-1-i]];drawSp(c,sp,(i-n/2+.5)*r*.45,-r*.75,Math.min(sp.s*.45,r*.6),i%2?1:-1,t)}
+ c.fillStyle=col;c.beginPath();c.moveTo(-r*.8,-r*.7);c.quadraticCurveTo(-r*1.15,r*.9,0,r);c.quadraticCurveTo(r*1.15,r*.9,r*.8,-r*.7);c.closePath();c.fill();
+ c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=1.2;
+ for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(i*r*.3,-r*.7);c.lineTo(i*r*.25,r*.9);c.stroke()}
+ for(let j=0;j<3;j++){c.beginPath();c.moveTo(-r*.9,-r*.3+j*r*.4);c.lineTo(r*.9,-r*.3+j*r*.4);c.stroke()}
+ c.fillStyle='rgba(0,0,0,.35)';c.fillRect(-r*.85,-r*.8,r*1.7,r*.22);
+ c.restore();
+}
+
+/* ---------- dive world ---------- */
+const sea=$('sea'),ctx=sea.getContext('2d');
+const SKY=120,ZH=1150,WH=SKY+5*ZH,FLOOR=SKY+4*ZH,SPEED=290;
+let W=400,H=600,DPR=1,gapL=0,gapR=0,camY=0,T=0;
+const D={x:200,y:SKY+40,vx:0,vy:0,dir:1,cool:0,o2:45,warn:0};
+let fish=[],spears=[],floats=[],snow=[],keys={},ptr={on:false,x:0,y:0},autoUp=false,msgT={},view='dive';
+
+function resize(){
+ const r=sea.getBoundingClientRect();if(!r.width)return;
+ DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;
+ sea.width=W*DPR;sea.height=H*DPR;gapL=W*.2;gapR=W*.8;
+ D.x=clamp(D.x,20,W-20);
+ if(!fish.length||fish.W!==W){fish=[];for(let z=0;z<5;z++)for(let i=0;i<(z==4?6:8);i++)fish.push(spawn(z,false));fish.W=W}
+ snow=[];for(let i=0;i<160;i++)snow.push({x:Math.random(),y:rnd(SKY+ZH*1.2,WH),r:rnd(.6,1.8),v:rnd(6,16)});
+}
+function pick(z){const l=SP.filter(s=>s.z===z);let tot=l.reduce((a,s)=>a+s.p,0),r=Math.random()*tot;for(const s of l){if((r-=s.p)<=0)return s}return l[0]}
+function ledge(side){return side<0?[12,gapL-12]:[gapR+12,W-12]}
+function spawn(z,edge){
+ const sp=pick(z),top=SKY+z*ZH,bot=top+ZH,f={sp,z,ph:rnd(0,TAU),flee:0,hit:0};
+ const sd=(sp.k==='giant'||sp.s>30?.6:1)*rnd(28,62);
+ if(sp.floor){const side=Math.random()<.5?-1:1;f.lo=ledge(side);f.x=rnd(f.lo[0]+sp.s,Math.max(f.lo[0]+sp.s,f.lo[1]-sp.s));f.by=bot-sp.s*.55;f.vx=sd*.35*(Math.random()<.5?-1:1)}
+ else{f.by=rnd(top+80,bot-90);f.vx=sd*(Math.random()<.5?-1:1);
+  if(z===4)f.x=rnd(gapL+30,gapR-30);else f.x=edge?(f.vx>0?-70:W+70):rnd(0,W);
+  if(Math.abs(f.by-D.y)<120&&!edge&&Math.abs(f.x-D.x)<120)f.x=(f.x+W/2)%W}
+ f.y=f.by;return f;
+}
+function zoneAt(y){return clamp(Math.floor((y-SKY)/ZH),0,4)}
+function depthM(y){if(y<SKY)return 0;const z=zoneAt(y),Z=ZONES[z],fr=clamp((y-SKY-z*ZH)/ZH,0,1);return Math.round(Z.lo+fr*(Z.hi-Z.lo))}
+function say(key,txt,col,x,y,gap=1.4){if(msgT[key]>T)return;msgT[key]=T+gap;floats.push({t:txt,c:col||'#fff',x,y,l:1.6})}
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+
+function shoot(){
+ if(view!=='dive'||D.cool>0)return;
+ const range=200+S.gun*35;let best=null,bd=1e9;
+ for(const f of fish){const dx=f.x-D.x,dy=f.y-D.y,d=Math.hypot(dx,dy);if(d<range&&dx*D.dir>-10&&Math.abs(dy)<d*.75+20&&d<bd){bd=d;best=f}}
+ const sx=D.x+D.dir*38,sy=D.y+4;let ang=D.dir>0?0:Math.PI;
+ if(best)ang=Math.atan2(best.y-sy,best.x-sx);
+ spears.push({x:sx,y:sy,vx:Math.cos(ang)*760,vy:Math.sin(ang)*760,l:range/760,a:ang});
+ D.cool=.45;beep(300,.08,'square',.04);
+}
+function hitFish(f){
+ const sp=f.sp,G=GUNS[S.gun],cap=BAGS[S.bag].cap;
+ if(f.z>S.gun){f.flee=1.2;f.vx=Math.sign(f.vx||1)*Math.abs(f.vx);say('gun'+sp.id,'Need '+GUNS[f.z].n+'!','#ff9a8a',f.x,f.y-30);beep(160,.15,'sawtooth',.05);return}
+ if(sp.w>cap){say('heavy','Too heavy! Need a '+BAGS.find(b=>b.cap>=sp.w).n,'#ffd23f',f.x,f.y-30);beep(160,.15,'sawtooth',.05);return}
+ if(bagW()+sp.w>cap){say('full','Bag full! Swim up!','#ffd23f',f.x,f.y-30);toast('Bag is full! Swim up to the boat.');beep(160,.15,'sawtooth',.05);return}
+ S.bagItems.push(sp.id);fish.splice(fish.indexOf(f),1);fish.push(spawn(f.z,true));
+ const isNew=!S.aq[sp.id]&&S.bagItems.filter(i=>i===sp.id).length===1;
+ say('c'+T,(isNew?'NEW! ':'')+sp.n+'!','#7dffb0',f.x,f.y-24,0);
+ for(let i=0;i<8;i++)floats.push({star:1,x:f.x,y:f.y,vx:rnd(-90,90),vy:rnd(-90,90),l:.6,c:'#fff27a'});
+ beep(isNew?880:620,.18);if(isNew)toast('New sea creature: '+sp.n+'!');
+ ui();
+}
+function deliver(){
+ if(!S.bagItems.length)return;
+ let sum=0,nw=0;for(const id of S.bagItems){if(!S.aq[id])nw++;S.aq[id]=(S.aq[id]||0)+1;sum+=BYID[id].v}
+ const n=S.bagItems.length;S.bagItems=[];S.coins+=sum;
+ toast(n+' fish to the aquarium! +'+sum+' coins'+(nw?' ('+nw+' new!)':''));
+ beep(523,.12);setTimeout(()=>beep(784,.18),120);autoUp=false;save();ui();
+}
+
+function update(dt){
+ T+=dt;D.cool-=dt;
+ const load=bagW()/BAGS[S.bag].cap,sp=SPEED*(1-.3*load);
+ let ax=(keys.r?1:0)-(keys.l?1:0),ay=(keys.d?1:0)-(keys.u?1:0);
+ if(ax||ay)autoUp=false;
+ else if(ptr.on){const dx=ptr.x-D.x,dy=ptr.y+camY-D.y,L=Math.hypot(dx,dy);if(L>10){const k=Math.min(1,L/70);ax=dx/L*k;ay=dy/L*k}autoUp=false}
+ else if(autoUp){ay=-1;ax=clamp((W/2-D.x)/150,-.6,.6)}
+ const L=Math.hypot(ax,ay);if(L>1){ax/=L;ay/=L}
+ const k=Math.min(1,dt*5);D.vx+=(ax*sp-D.vx)*k;D.vy+=(ay*sp-D.vy)*k;
+ const py=D.y;D.x+=D.vx*dt;D.y+=D.vy*dt;
+ if(Math.abs(D.vx)>12)D.dir=D.vx>0?1:-1;
+ D.x=clamp(D.x,22,W-22);D.y=clamp(D.y,SKY+18,WH-60);
+ const top=FLOOR-22;
+ if(D.y>top&&(D.x<gapL+22||D.x>gapR-22)){if(py<=top+1)D.y=top;else D.x=clamp(D.x,gapL+22,gapR-22)}
+ const mx=maxAir();
+ if(D.y<SKY+50){D.o2=Math.min(mx,D.o2+mx*dt*.8);D.warn=0}
+ else{D.o2-=dt*(1+zoneAt(D.y)*.25);
+  if(D.o2<mx*.25&&!D.warn){D.warn=1;toast('Low air! Swim up to the boat!');beep(220,.3,'square',.06)}
+  if(D.o2<=0){const n=S.bagItems.length;S.bagItems=[];D.x=W/2;D.y=SKY+30;D.vx=D.vy=0;D.o2=mx;autoUp=false;spears=[];toast(n?'Out of air! You dropped your bag.':'Out of air! Back to the boat.');beep(140,.4,'sawtooth',.06);ui()}}
+ if(D.y<SKY+50&&S.bagItems.length)deliver();
+ if(autoUp&&D.y<SKY+50)autoUp=false;
+ camY=clamp(D.y-H*.42,0,WH-H);
+ for(const f of fish){
+  const sp=f.sp;f.flee-=dt;
+  f.x+=f.vx*dt*(f.flee>0?3.2:1);
+  if(sp.floor){if(f.x<f.lo[0]+sp.s*.8){f.vx=Math.abs(f.vx)}if(f.x>f.lo[1]-sp.s*.8)f.vx=-Math.abs(f.vx);f.y=f.by}
+  else{f.y=f.by+Math.sin(T*1.3+f.ph)*7;
+   if(f.z===4){if(f.x<gapL+sp.s)f.vx=Math.abs(f.vx);if(f.x>gapR-sp.s)f.vx=-Math.abs(f.vx)}
+   else{if(f.x<-90)f.x=W+90;if(f.x>W+90)f.x=-90}}
+ }
+ for(let i=spears.length-1;i>=0;i--){const s=spears[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;let done=s.l<=0;
+  if(!done)for(const f of fish){if(Math.hypot(f.x-s.x,f.y-s.y)<f.sp.s*.85+8){hitFish(f);done=true;break}}
+  if(done)spears.splice(i,1)}
+ for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.l-=dt;if(f.star){f.x+=f.vx*dt;f.y+=f.vy*dt}else f.y-=24*dt;if(f.l<=0)floats.splice(i,1)}
+ for(const s of snow){s.y+=s.v*dt;if(s.y>WH)s.y=SKY+ZH*1.2}
+}
+
+function drawDiver(c,x,y,dir,t){
+ const kick=Math.sin(t*(Math.hypot(D.vx,D.vy)>20?10:3))*5;
+ const bx=x-dir*44,by=y+16+Math.sin(t*2)*3,r=12+Math.min(10,bagW()/BAGS[S.bag].cap*10+S.bag*1.5);
+ c.strokeStyle='#e9e0c8';c.lineWidth=2;c.beginPath();c.moveTo(x-dir*8,y+4);c.quadraticCurveTo((x+bx)/2,by+10,bx,by-r*.7);c.stroke();
+ drawBagShape(c,bx,by,r,BAGS[S.bag].c,S.bagItems,t);
+ c.save();c.translate(x,y);c.scale(dir,1);
+ c.fillStyle='#1f6feb';P(c,[-22,-2,-38,-9+kick,-38,4+kick]);P(c,[-22,3,-38,0-kick,-38,12-kick]);
+ c.fillStyle='#ff8a1f';E(c,-14,1,10,5.5);
+ c.fillStyle='#c7d0d9';E(c,-4,-9,12,4.5);c.fillStyle='#8592a3';C(c,8,-9,2);
+ c.fillStyle='#ffb020';E(c,0,0,16,8);
+ c.fillStyle='#ffcf9e';C(c,16,-3,7.5);
+ c.fillStyle='#1d2a3a';E(c,19,-4,5.5,4.5);c.fillStyle='#5ee1ff';E(c,19.5,-4.5,4.2,3.3);c.fillStyle='rgba(255,255,255,.7)';C(c,21,-6,1.2);
+ c.fillStyle='#1d2a3a';c.fillRect(10,-10,3,8);
+ c.restore();
+ drawGun(c,x+dir*10,y+5,dir,GUNS[S.gun].c);
+ c.fillStyle='#ffb020';C(c,x+dir*12,y+6,3.2);
+ if(Math.sin(t*2)>.96){c.fillStyle='rgba(255,255,255,.7)';C(c,x+dir*22,y-16-((t*40)%20),2.5)}
+}
+function drawBoat(c,x,y){
+ c.fillStyle='#ff6b57';P(c,[x-80,y-24,x+80,y-24,x+60,y+8,x-60,y+8]);
+ c.fillStyle='#fff';c.fillRect(x-80,y-28,160,6);
+ c.fillStyle='#ffffff';c.fillRect(x-40,y-64,72,40);c.fillStyle='#0a9fc4';c.fillRect(x-40,y-70,80,8);
+ c.fillStyle='#5ee1ff';c.fillRect(x-32,y-56,16,14);c.fillRect(x-8,y-56,16,14);
+ c.fillStyle='#06304a';c.font='800 13px "Baloo 2",sans-serif';c.textAlign='center';c.fillText('AQUARIUM',x,y-8);
+ c.strokeStyle='#5d3a17';c.lineWidth=3;c.beginPath();c.moveTo(x+50,y-24);c.lineTo(x+50,y-92);c.stroke();
+ c.fillStyle='#ffd23f';P(c,[x+50,y-92,x+78,y-84,x+50,y-76]);
+}
+function render(){
+ const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H);
+ c.save();c.translate(0,-camY);
+ if(camY<SKY){const g=c.createLinearGradient(0,0,0,SKY);g.addColorStop(0,'#7fd8ff');g.addColorStop(1,'#d8f6ff');c.fillStyle=g;c.fillRect(0,0,W,SKY);
+  c.fillStyle='#ffe066';C(c,W-60,40,22);c.fillStyle='#fff';for(const[cx,cy]of[[70,36],[100,32],[130,38]])C(c,cx+((T*8)%(W+200))-100,cy,16)}
+ for(let z=0;z<5;z++){const y0=SKY+z*ZH;if(y0>camY+H||y0+ZH<camY)continue;const Z=ZONES[z],g=c.createLinearGradient(0,y0,0,y0+ZH);g.addColorStop(0,Z.top);g.addColorStop(1,Z.bot);c.fillStyle=g;c.fillRect(0,y0,W,ZH+1)}
+ if(camY<SKY+ZH){c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<5;i++){const rx=(i*W/4+Math.sin(T*.4+i)*30);P(c,[rx-20,SKY,rx+20,SKY,rx+90,SKY+700,rx+30,SKY+700])}}
+ c.fillStyle='rgba(220,235,255,.5)';for(const s of snow){const sy=s.y;if(sy>camY&&sy<camY+H)C(c,s.x*W,sy,s.r)}
+ if(FLOOR-40<camY+H){c.fillStyle='#2b2340';c.fillRect(0,FLOOR,gapL,WH-FLOOR);c.fillRect(gapR,FLOOR,W-gapR,WH-FLOOR);
+  c.fillStyle='#3a3152';for(let x=0;x<W;x+=26){if(x>gapL-10&&x<gapR)continue;C(c,x+8,FLOOR+4,13)}
+  c.fillStyle='#1d1830';c.fillRect(gapL,WH-40,gapR-gapL,40);c.fillStyle='#2b2340';for(let x=gapL;x<gapR;x+=22)C(c,x+8,WH-38,11)}
+ if(camY<SKY+20)drawBoat(c,W/2,SKY);
+ for(const f of fish)if(f.y>camY-80&&f.y<camY+H+80)drawSp(c,f.sp,f.x,f.y,f.sp.s,f.vx>=0?1:-1,T+f.ph);
+ c.save();c.translate(D.x,D.y);c.scale(1.25,1.25);c.translate(-D.x,-D.y);drawDiver(c,D.x,D.y,D.dir,T);c.restore();
+ c.strokeStyle='#e8eef3';c.lineWidth=2.4;for(const s of spears){c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-Math.cos(s.a)*26,s.y-Math.sin(s.a)*26);c.stroke();c.fillStyle='#e8eef3';c.save();c.translate(s.x,s.y);c.rotate(s.a);P(c,[0,-4,8,0,0,4]);c.restore()}
+ c.restore();
+ // darkness with light around the diver
+ const dy=D.y-camY,z=zoneAt(D.y),fr=clamp((D.y-SKY-z*ZH)/ZH,0,1),a=D.y<SKY?0:ZONES[z].dark+(z<4?(ZONES[z+1].dark-ZONES[z].dark)*fr*fr:0);
+ if(a>.01){const g=c.createRadialGradient(D.x,dy,70,D.x,dy,250);g.addColorStop(0,'rgba(1,4,16,0)');g.addColorStop(1,'rgba(1,4,16,'+a+')');c.fillStyle=g;c.fillRect(0,0,W,H)}
+ c.save();c.translate(0,-camY);
+ for(const f of fish)if(f.y>camY-80&&f.y<camY+H+80)drawGlow(c,f.sp,f.x,f.y,f.sp.s,f.vx>=0?1:-1,T+f.ph);
+ // zone signs
+ c.textAlign='center';
+ for(let z=0;z<5;z++){const y0=SKY+z*ZH+60;if(y0<camY-60||y0>camY+H+20)continue;const Z=ZONES[z];
+  c.fillStyle='rgba(255,255,255,.95)';c.font='800 34px "Baloo 2",sans-serif';c.fillText(Z.name,W/2,y0);
+  c.font='700 17px "Baloo 2",sans-serif';c.fillStyle='rgba(255,255,255,.8)';c.fillText(Z.lo.toLocaleString()+' to '+Z.hi.toLocaleString()+' m deep',W/2,y0+24);
+  if(z>S.gun){c.fillStyle='#ffd23f';c.fillText('Fish here need a '+GUNS[z].n,W/2,y0+46)}}
+ // name tags near the diver
+ c.font='700 14px "Baloo 2",sans-serif';
+ for(const f of fish){const d=Math.hypot(f.x-D.x,f.y-D.y);if(d>190)continue;const locked=f.z>S.gun||f.sp.w>BAGS[S.bag].cap;
+  const t=f.sp.n+(locked?'  (locked)':''),tw=c.measureText(t).width+14,ty=f.y-f.sp.s*.7-14;
+  c.fillStyle=locked?'rgba(120,20,20,.75)':'rgba(0,30,50,.65)';c.beginPath();c.roundRect(f.x-tw/2,ty-13,tw,19,9);c.fill();c.fillStyle='#fff';c.fillText(t,f.x,ty+1)}
+ for(const f of floats){c.globalAlpha=clamp(f.l,0,1);if(f.star){c.fillStyle=f.c;C(c,f.x,f.y,2.5)}else{c.font='800 20px "Baloo 2",sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.5)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}}
+ c.globalAlpha=1;c.restore();
+ // depth gauge
+ const Z=ZONES[z],txt=D.y<SKY+50?'At the boat':Z.name+'  '+depthM(D.y).toLocaleString()+' m';
+ c.font='800 18px "Baloo 2",sans-serif';const tw=c.measureText(txt).width+24;
+ c.fillStyle='rgba(0,25,45,.6)';c.beginPath();c.roundRect(10,10,tw,32,16);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(txt,22,32);
+ // depth bar on the left
+ const bh=Math.min(220,H-140),bx=14,by=90;
+ for(let i=0;i<5;i++){c.fillStyle=ZONES[i].top;c.fillRect(bx,by+i*bh/5,10,bh/5)}
+ c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(bx,by,10,bh);
+ const my=by+clamp((D.y-SKY)/(WH-SKY),0,1)*bh;c.fillStyle='#ffd23f';P(c,[bx+12,my,bx+22,my-6,bx+22,my+6]);
+ const ax=90,ay=48,aw=110,ar=clamp(D.o2/maxAir(),0,1),low=ar<.25;
+ c.fillStyle='rgba(0,25,45,.6)';c.beginPath();c.roundRect(ax-50,ay,aw+60,32,16);c.fill();
+ c.fillStyle='#fff';c.font='800 18px "Baloo 2",sans-serif';c.textAlign='left';c.fillText('Air',ax-38,ay+22);
+ c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.roundRect(ax,ay+8,aw,16,8);c.fill();
+ c.fillStyle=low?(Math.sin(T*10)>0?'#ff3b3b':'#ff9a8a'):ar<.5?'#ffd23f':'#5ee1ff';c.beginPath();c.roundRect(ax,ay+8,Math.max(8,aw*ar),16,8);c.fill();
+ $('up').classList.toggle('go',S.bagItems.length>0&&bagW()>=BAGS[S.bag].cap*.99);
+}
+
+/* ---------- aquarium ---------- */
+const tank=$('tank'),tc=tank.getContext('2d');let TW=400,TH=300,tfish=[];
+function buildTank(){
+ const r=tank.getBoundingClientRect();if(!r.width)return;TW=r.width;TH=r.height;const dp=Math.min(2,devicePixelRatio||1);tank.width=TW*dp;tank.height=TH*dp;tc.setTransform(dp,0,0,dp,0,0);
+ const ids=Object.keys(S.aq).filter(id=>BYID[id]).sort((a,b)=>BYID[b].v-BYID[a].v),list=[];
+ let round=0;while(list.length<40&&round<20){let any=false;for(const id of ids){if(S.aq[id]>round&&list.length<40){list.push(id);any=true}}if(!any)break;round++}
+ tfish=list.map(id=>{const sp=BYID[id],s=Math.min(sp.s,TH*.16)*.85;return{sp,s,x:rnd(s,TW-s),y:sp.floor?TH-28-s*.55:rnd(30,TH-70),vx:rnd(15,35)*(Math.random()<.5?-1:1),ph:rnd(0,TAU)}});
+}
+function drawTank(dt){
+ const c=tc,g=c.createLinearGradient(0,0,0,TH);g.addColorStop(0,'#2bb6dc');g.addColorStop(1,'#0b5d8c');c.fillStyle=g;c.fillRect(0,0,TW,TH);
+ c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<4;i++){const rx=i*TW/3+Math.sin(T*.5+i)*20;P(c,[rx,0,rx+30,0,rx+80,TH,rx+40,TH])}
+ c.strokeStyle='#33b36b';c.lineWidth=5;c.lineCap='round';for(let i=0;i<7;i++){const px=(i+.5)*TW/7;c.beginPath();c.moveTo(px,TH-20);c.quadraticCurveTo(px+Math.sin(T+i)*14,TH-60,px+Math.sin(T*1.2+i)*8,TH-90-(i%3)*20);c.stroke()}
+ c.fillStyle='#f3d99b';c.fillRect(0,TH-26,TW,26);c.fillStyle='#e6c47a';for(let x=0;x<TW;x+=18)C(c,x+(x*7%11),TH-24,4);
+ for(const f of tfish){f.x+=f.vx*dt*(f.sp.floor?.35:1);if(f.x<f.s){f.vx=Math.abs(f.vx)}if(f.x>TW-f.s)f.vx=-Math.abs(f.vx);
+  const y=f.sp.floor?f.y:f.y+Math.sin(T*1.5+f.ph)*6;drawSp(c,f.sp,f.x,y,f.s,f.vx>0?1:-1,T+f.ph);drawGlow(c,f.sp,f.x,y,f.s,f.vx>0?1:-1,T+f.ph)}
+ if(!tfish.length){c.fillStyle='#fff';c.font='800 22px "Baloo 2",sans-serif';c.textAlign='center';c.fillText('Your tank is empty. Go diving!',TW/2,TH/2)}
+ c.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<10;i++){const bx=(i*97)%TW+10,by=TH-((T*40+i*53)%TH);C(c,bx,by,2+(i%3))}
+}
+function renderAqua(){
+ const total=Object.values(S.aq).reduce((a,b)=>a+b,0),kinds=Object.keys(S.aq).length;
+ $('stats').innerHTML=[['Fish',total],['Kinds',kinds+' of '+SP.length],['Coins each second',income().toLocaleString()],['Tank',TANKS[S.tank].n]].map(([l,v])=>`<div class="stat">${l}<b>${v}</b></div>`).join('');
+ $('book').innerHTML=ZONES.map((Z,z)=>`<div class="zonehead" style="background:linear-gradient(90deg,${Z.top},${Z.bot})"><b>${Z.name}</b><span>${Z.lo.toLocaleString()} to ${Z.hi.toLocaleString()} m · ${Z.sci}</span></div><div class="cards">${SP.filter(s=>s.z===z).map(s=>{const got=S.aq[s.id];return`<div class="card"><canvas data-id="${s.id}" style="background:${Z.top}"></canvas><b>${got?s.n:'???'}</b>${got?`<span class="tag">${got} in tank · earns ${perFish(s)} a second</span><small>${s.f}</small>`:`<small>Needs ${GUNS[z].n}${s.w>5?' and a '+BAGS.find(b=>b.cap>=s.w).n:''}</small>`}</div>`}).join('')}</div>`).join('');
+ for(const cv of document.querySelectorAll('#book canvas')){const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);cv.width=r.width*dp;cv.height=r.height*dp;const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);
+  const sp=BYID[cv.dataset.id],s=Math.min(r.height*.4,r.width*.3);drawSp(c,sp,r.width/2,r.height/2+(sp.k==='tripod'?8:0),s,1,1);drawGlow(c,sp,r.width/2,r.height/2,s,1,1);
+  if(!S.aq[sp.id]){c.globalCompositeOperation='source-atop';c.fillStyle='#0a1a2a';c.fillRect(0,0,r.width,r.height);c.globalCompositeOperation='source-over'}}
+ buildTank();
+}
+
+/* ---------- shop ---------- */
+const KIND={g:[GUNS,'gun'],b:[BAGS,'bag'],a:[AIRS,'air'],t:[TANKS,'tank']};
+function icon(cv,kind,i){const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);cv.width=64*dp;cv.height=48*dp;const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);
+ if(kind==='g')drawGun(c,8,24,1,GUNS[i].c,32);
+ else if(kind==='b')drawBagShape(c,32,26,12+i*2.4,BAGS[i].c,[],0);
+ else if(kind==='a'){c.fillStyle=AIRS[i].c;c.beginPath();c.roundRect(22,8+(4-i)*1.5,20,38-(4-i)*1.5,9);c.fill();c.fillStyle='#2c3440';c.fillRect(28,3+(4-i)*1.5,8,7);c.fillStyle='rgba(255,255,255,.45)';c.fillRect(26,14,4,24)}
+ else{c.fillStyle='#7a5230';c.fillRect(6,10,52,32);c.fillStyle='#2bb6dc';c.fillRect(9,13,46,26);c.fillStyle='#ffd23f';for(let k=0;k<=i;k++)C(c,16+k*8,26,3)}}
+function row(kind,i,item,own,desc){
+ const next=i===own+1,owned=i<=own;
+ return`<div class="shoprow${owned?' own':''}"><canvas data-k="${kind}" data-i="${i}"></canvas><div><b>${item.n}</b><span>${desc}</span></div>${owned?'<span class="done">'+(i===own?'Using':'Owned')+'</span>':`<button class="buy" data-k="${kind}" data-i="${i}" ${next&&S.coins>=item.p?'':'disabled'}>${next?'<span class="coin"></span>'+item.p.toLocaleString():'Locked'}</button>`}</div>`;
+}
+function renderShop(){
+ $('guns').innerHTML=GUNS.map((g,i)=>row('g',i,g,S.gun,'Catch fish in the '+ZONES[i].name)).join('');
+ $('bags').innerHTML=BAGS.map((b,i)=>row('b',i,b,S.bag,'Carries '+b.cap+' weight'+(i?'. Fits '+SP.filter(s=>s.w<=b.cap&&s.w>BAGS[i-1].cap).map(s=>s.n).join(', '):''))).join('');
+ $('airs').innerHTML=AIRS.map((a,i)=>row('a',i,a,S.air,'Air for '+a.sec+' seconds')).join('');
+ $('tanks').innerHTML=TANKS.map((t,i)=>row('t',i,t,S.tank,(i?'Visitors pay '+t.m+' times as much':'Visitors pay the normal amount'))).join('');
+ for(const cv of document.querySelectorAll('#shop canvas'))icon(cv,cv.dataset.k,+cv.dataset.i);
+}
+$('shop').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;const k=b.dataset.k,i=+b.dataset.i,[L,key]=KIND[k];
+ if(i!==S[key]+1||S.coins<L[i].p)return;S.coins-=L[i].p;S[key]=i;if(key==='air')D.o2=maxAir();beep(700,.1);setTimeout(()=>beep(1050,.2),100);save();ui();renderShop()});
+
+/* ---------- ui ---------- */
+let lastShopCoins=-1;
+function ui(){
+ $('coins').textContent=Math.floor(S.coins).toLocaleString();
+ const w=bagW(),cap=BAGS[S.bag].cap;$('bagtxt').textContent=w+'/'+cap;$('bagfill').style.height=Math.min(100,w/cap*100)+'%';
+ if(view==='shop'){const c=Math.floor(S.coins);if(c!==lastShopCoins){lastShopCoins=c;for(const b of document.querySelectorAll('.buy')){const k=b.dataset.k,i=+b.dataset.i,[L,key]=KIND[k];b.disabled=!(i===S[key]+1&&S.coins>=L[i].p)}}}
+}
+function setView(v){view=v;for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id===v);for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.v===v);
+ if(v==='aqua')renderAqua();if(v==='shop'){renderShop();lastShopCoins=-1}if(v==='dive')resize();ptr.on=false;keys={}}
+for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>setView(b.dataset.v));
+
+const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d'};
+addEventListener('keydown',e=>{if(view!=='dive')return;if(KM[e.key]){keys[KM[e.key]]=1;e.preventDefault()}if(e.key===' '||e.key==='Enter'&&e.target===document.body){shoot();e.preventDefault()}});
+addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=0});
+const pos=e=>{const r=sea.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top};
+sea.addEventListener('pointerdown',e=>{pos(e);ptr.on=true;try{sea.setPointerCapture(e.pointerId)}catch(_){}});
+sea.addEventListener('pointermove',e=>{if(ptr.on)pos(e)});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])sea.addEventListener(ev,()=>ptr.on=false);
+$('shoot').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+$('shoot').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();shoot()}});
+$('up').addEventListener('click',()=>{autoUp=true;toast('Swimming up to the boat!')});
+$('go').addEventListener('click',()=>{$('help').classList.remove('on');S.help=1;save();beep(660,.1)});
+addEventListener('resize',()=>{if(view==='dive')resize();else if(view==='aqua')buildTank()});
+
+let last=performance.now(),acc=0,saveT=0,payT=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ payT+=dt;if(payT>=1){payT-=1;S.coins+=income()}acc+=dt;saveT+=dt;
+ if(view==='dive'){update(dt);render()}else{T+=dt;if(view==='aqua')drawTank(dt)}
+ if(acc>.2){acc=0;ui();if(view==='aqua'){const st=document.querySelector('#stats .stat:nth-child(3) b');if(st)st.textContent=income().toLocaleString()}}
+ if(saveT>3){saveT=0;save()}
+ requestAnimationFrame(frame);
+}
+function start(d){
+ load(d);D.o2=maxAir();resize();ui();
+ if(!S.help)$('help').classList.add('on');
+ window.claude?.hot?.snapshot?.(()=>S);
+ requestAnimationFrame(t=>{last=t;frame(t)});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
