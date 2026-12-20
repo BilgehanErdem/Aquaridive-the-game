@@ -1822,5 +1822,18 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script>
+/* Back to the games page, shown only when the player came from there (bilgehanerdem.com/games) */
+(function(){try{
+  var from=new URLSearchParams(location.search).get('from')==='games'||/^https:\/\/(www\.)?bilgehanerdem\.com\//.test(document.referrer);
+  var h=document.querySelector('header'); if(!from||!h) return;
+  var a=document.createElement('a'); a.href='https://bilgehanerdem.com/games/#aquadive'; a.textContent='\u2190 Games'; a.id='backToGames';
+  a.style.cssText='font:600 14px/1 Inter,system-ui,sans-serif;color:inherit;text-decoration:none;padding:9px 12px;border:1px solid currentColor;border-radius:8px;white-space:nowrap;opacity:.85;flex:none';
+  var cs=getComputedStyle(h);
+  if(cs.display.indexOf('flex')<0){a.style.position='absolute';a.style.left='0';a.style.top='6px';}
+  else if(cs.justifyContent==='space-between'){var t=h.querySelector('h1'); if(t) t.style.marginRight='auto';}
+  h.insertBefore(a,h.firstChild);
+}catch(e){}})();
+</script>
 </body>
 </html>
