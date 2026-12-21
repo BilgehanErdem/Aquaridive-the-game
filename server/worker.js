@@ -1,5 +1,5 @@
 // AquaDive multiplayer server: lobbies with an optional password.
-// Players only share where they are (no chat). Cloudflare Worker + Durable Objects.
+// Players share where they are (no chat). Private lobbies also share one pot of team coins. Cloudflare Worker + Durable Objects.
 const MAXP = 16, DEF = 'ocean';
 const BAD = ['fuck','shit','bitch','dick','cock','pussy','cunt','nigg','fag','sex','porn','penis','vagina','boob','slut','whore','rape','nazi','hitler'];
 const cleanName = v => { let n = String(v || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 16); const l = n.toLowerCase().replace(/ /g, ''); if (!n || BAD.some(b => l.includes(b))) n = 'Diver'; return n; };
@@ -17,7 +17,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426, headers: cors });
       const lobby = cleanLobby(u.searchParams.get('lobby'));
       const o = env.LOBBY.get(env.LOBBY.idFromName(lobby));
-      const q = new URL('https://lobby/ws'); q.searchParams.set('lobby', lobby); q.searchParams.set('n', u.searchParams.get('n') || ''); q.searchParams.set('pw', (u.searchParams.get('pw') || '').slice(0, 32));
+      const q = new URL('https://lobby/ws'); q.searchParams.set('lobby', lobby); q.searchParams.set('n', u.searchParams.get('n') || ''); q.searchParams.set('pw', (u.searchParams.get('pw') || '').slice(0, 32)); q.searchParams.set('c', u.searchParams.get('c') || '0');
       return o.fetch(new Request(q, req));
     }
     return new Response('AquaDive multiplayer server', { headers: cors });
@@ -25,7 +25,7 @@ export default {
 };
 
 export class Lobby {
-  constructor(state, env) { this.env = env; this.p = new Map(); this.pw = null; this.name = DEF; this.next = 1; }
+  constructor(state, env) { this.state = state; this.env = env; this.coins = null; this.ck = ''; this.p = new Map(); this.pw = null; this.name = DEF; this.next = 1; }
   async report() { try { const r = this.env.REG.get(this.env.REG.idFromName('reg')); await r.fetch('https://reg/set', { method: 'POST', body: JSON.stringify({ name: this.name, count: this.p.size, locked: !!this.pw }) }); } catch (e) {} }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) {} }
   all(m, except) { const s = JSON.stringify(m); for (const [ws] of this.p) if (ws !== except) { try { ws.send(s); } catch (e) {} } }
@@ -36,9 +36,14 @@ export class Lobby {
     if (this.p.size === 0) this.pw = (pw && this.name !== DEF) ? await sha(this.name + '|' + pw) : null;
     if (this.pw && (await sha(this.name + '|' + pw)) !== this.pw) { this.send(ws, { t: 'err', e: 'pw' }); ws.close(4001, 'pw'); return new Response(null, { status: 101, webSocket: c }); }
     if (this.p.size >= MAXP) { this.send(ws, { t: 'err', e: 'full' }); ws.close(4002, 'full'); return new Response(null, { status: 101, webSocket: c }); }
+    if (this.name !== DEF) {
+      const ck = 'c:' + (this.pw || 'open');
+      if (this.coins === null || this.ck !== ck) { this.ck = ck; let v = await this.state.storage.get(ck); if (typeof v !== 'number' || !Number.isFinite(v)) { v = Math.max(0, +u.searchParams.get('c') || 0); if (!Number.isFinite(v)) v = 0; await this.state.storage.put(ck, v); } this.coins = v; }
+    }
     const me = { id: 'p' + (this.next++), n: cleanName(u.searchParams.get('n')), st: null, last: 0, cnt: 0, win: 0 };
     this.p.set(ws, me);
     this.send(ws, { t: 'hi', id: me.id, lobby: this.name, locked: !!this.pw, players: [...this.p.values()].filter(x => x !== me).map(x => ({ id: x.id, n: x.n, st: x.st })) });
+    if (this.coins !== null && this.name !== DEF) this.send(ws, { t: 'c', v: this.coins });
     this.all({ t: 'j', id: me.id, n: me.n }, ws);
     this.report();
     ws.addEventListener('message', ev => {
@@ -46,8 +51,9 @@ export class Lobby {
       if (typeof ev.data !== 'string' || ev.data.length > 400) return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m && m.t === 's' && m.st) { const s = m.st; me.st = { a: num(s.a, 0, 50) | 0, x: num(s.x, -1e4, 1e4), y: num(s.y, -1e6, 50), z: num(s.z, -1e4, 1e4), r: num(s.r, -100, 100), b: s.b ? 1 : 0 }; this.all({ t: 's', id: me.id, st: me.st }, ws); }
+      else if (m && m.t === 'c' && this.coins !== null && this.name !== DEF) { const d = +m.d; if (!Number.isFinite(d) || d === 0) return; this.coins = Math.max(0, this.coins + d); if (!Number.isFinite(this.coins)) this.coins = 0; this.state.storage.put(this.ck, this.coins); this.all({ t: 'c', v: this.coins }); }
     });
-    const bye = () => { if (!this.p.has(ws)) return; this.p.delete(ws); this.all({ t: 'l', id: me.id }); if (!this.p.size) this.pw = null; this.report(); };
+    const bye = () => { if (!this.p.has(ws)) return; this.p.delete(ws); this.all({ t: 'l', id: me.id }); if (!this.p.size) { this.pw = null; this.coins = null; } this.report(); };
     ws.addEventListener('close', bye); ws.addEventListener('error', bye);
     return new Response(null, { status: 101, webSocket: c });
   }
