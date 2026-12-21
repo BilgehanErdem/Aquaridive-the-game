@@ -985,7 +985,7 @@ function updWhale(dt,t){if(!whale.visible)return;whaleA+=dt*.1;const r=24;whale.
 let deepT=0;
 function deepTick(dt){const cy=Math.min(FLOOR-1.5*ZH-2,Math.round(D.p.y/ZH)*ZH);for(const w of trWalls)w.position.y=cy;deepT-=dt;if(deepT>0)return;deepT=.3;const cz=zoneAt(D.p.y);
  if(cz>S.deep){S.deep=cz;genLevels(needLv());save()}
- for(let i=fish.length-1;i>=0;i--){const f=fish[i];if(f.z>=5&&(Math.abs(f.z-cz)>1||(zh(f.z)>100&&Math.abs(f.p.y-D.p.y)>110&&f!==(FT&&FT.f)))){scene.remove(f.m);fish.splice(i,1)}}
+ if(MP.mir)return;for(let i=fish.length-1;i>=0;i--){const f=fish[i];if(f.z>=5&&(Math.abs(f.z-cz)>1||(zh(f.z)>100&&Math.abs(f.p.y-D.p.y)>110&&f!==(FT&&FT.f)))){scene.remove(f.m);fish.splice(i,1)}}
  let made=0;for(const z of[cz,cz+1,cz-1]){if(z<5)continue;let have=0;for(const f of fish)if(f.z===z)have++;const near=zh(z)>100;if(near){have=0;for(const f of fish)if(f.z===z&&Math.abs(f.p.y-D.p.y)<110)have++}while(have<Math.round((near?24:10)*puX('bait'))&&made<4){fish.push(spawn(z,true));have++;made++}}}
 let deckFish=[],deckKey='';const BSC=()=>TANKS[S.tank].sc;
 function applyBoat(){const t=TANKS[S.tank];boat.scale.setScalar(t.sc);hullMat.color.set(t.c);boatX.userData.up.visible=S.tank>=2;boatX.userData.gold.visible=S.tank>=4;boat.userData.tier=S.tank;boat.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if('roughness' in m)m.roughness=Math.max(m.roughness,.85);if('metalness' in m)m.metalness=Math.min(m.metalness,.1);if('shininess' in m)m.shininess=Math.min(m.shininess,4);if(m.specular)m.specular.setScalar(Math.min(m.specular.r,.05))}})}
@@ -1109,14 +1109,14 @@ const ropeGeo=new T3.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),rope=ne
 
 let fish=[],spears=[];
 function pick(z){const l=SP.filter(s=>s.z===z&&inA(s));let r=Math.random()*l.reduce((a,s)=>a+s.p,0);for(const s of l)if((r-=s.p)<=0)return s;return l[0]}
-function spawn(z,far){const sp=pick(z),m=buildCreature(sp),f={sp,z,m,yaw:rnd(0,TAU),turn:0,tt:0,ph:rnd(0,TAU),flee:0,spd:rnd(1.4,3.2)*(sp.s>30?.75:1)*(sp.k==='jelly'?.3:1)};
+let FUID=0;function spawn(z,far){const sp=pick(z),m=buildCreature(sp),f={uid:++FUID,sp,z,m,yaw:rnd(0,TAU),turn:0,tt:0,ph:rnd(0,TAU),flee:0,spd:rnd(1.4,3.2)*(sp.s>30?.75:1)*(sp.k==='jelly'?.3:1)};
  for(let k=0;k<20;k++){if(sp.floor){const s=Math.random()<.5?-1:1;f.p=V(s*rnd(TW+5,RAD-2),FLOOR+.3+sp.s/20*.45,rnd(-RAD+2,RAD-2))}
   else if(z>=4)f.p=V(rnd(-TW+3,TW-3),zh(z)>100&&typeof D!=='undefined'?clamp(D.p.y+rnd(-60,60),-zTop(z+1)+4,-zTop(z)-4):rnd(-zTop(z+1)+4,-zTop(z)-4),rnd(-RAD+3,RAD-3));
   else f.p=V(rnd(-RAD+3,RAD-3),rnd(-(z+1)*ZH+4,-z*ZH-(z?4:6)),rnd(-RAD+3,RAD-3));
   if(!far||f.p.distanceTo(D.p)>25)break}
  if(sp.floor)f.spd*=.25;f.by=f.p.y;m.position.copy(f.p);scene.add(m);if(!sp.gen||true){const M=rollMut();if(M)mutate(f,M)}return f}
-function mutate(f,M){f.mut=M;f.mats=[];f.m.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.userData.petRing){o.material=o.material.clone();const mt=o.material;if(mt.color)mt.color.lerp(new T3.Color(M.col),.75);if(mt.emissive){mt.emissive.set(M.em);mt.emissiveIntensity=M.k==='shadow'?.6:.45}if('metalness'in mt){mt.metalness=M.k==='shadow'?.2:.85;mt.roughness=.25}f.mats.push(mt)}});const r=f.m.userData.r||1;glow(f.m,0,0,0,r*2.6,M.col)}
-function mutTick(t){for(const f of fish)if(f.mut&&f.mut.k==='rainbow'&&f.m.visible)for(const mt of f.mats){if(mt.color)mt.color.setHSL((t*.35+f.ph)%1,.85,.55);if(mt.emissive)mt.emissive.setHSL((t*.35+f.ph+.5)%1,.9,.35)}}
+function mutate(f,M){f.mut=M;f.mats=[];f.m.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.userData.petRing){o.material=o.material.clone();const mt=o.material;if(mt.color)mt.color.lerp(new T3.Color(M.col),.75);if(mt.emissive){mt.emissive.set(M.em);mt.emissiveIntensity=M.k==='shadow'?.6:.45}if('metalness'in mt){mt.metalness=M.k==='shadow'?.2:.85;mt.roughness=.25}f.mats.push(mt)}});const r=f.m.userData.r||1;glow(f.m,0,0,0,r*3,M.k==='shadow'?'#9040ff':M.col);f.gl=f.m.children[f.m.children.length-1];if(f.gl&&f.gl.material)f.gl.material.opacity=.6;f.glR=r*3}
+function mutTick(t){for(const f of fish)if(f.mut&&f.gl&&f.m.visible)f.gl.scale.setScalar(f.glR*(1+.18*Math.sin(t*4+f.ph)));for(const f of fish)if(f.mut&&f.mut.k==='rainbow'&&f.m.visible)for(const mt of f.mats){if(mt.color)mt.color.setHSL((t*.35+f.ph)%1,.85,.55);if(mt.emissive)mt.emissive.setHSL((t*.35+f.ph+.5)%1,.9,.35)}}
 function fillFish(){const bm=puX('bait');for(let z=0;z<5;z++)for(let i=0;i<Math.round((z===4?10:z===3?13:14)*bm);i++)fish.push(spawn(z,true))}
 
 /* ---------- input ---------- */
@@ -1177,7 +1177,7 @@ const RED=new T3.Color(0xff1a1a),_rc=new T3.Color();function fightRed(t,dt){if(!
 function teamK(){let c=0;for(const k in MP.o){const o=MP.o[k];if(o.p&&o.a===(S.area||0))c++}return 1+.6*Math.min(3,c)}
 function startFight(f){FT={f,hp:Math.round((3+f.z*1.2+(f.sp.w>=20?2:0))*(f.mut?f.mut.hp:1)*teamK()),bite:1.2};try{FT.rm=redOn(f);FT.gs=redMark(f)}catch(e){FT.rm=null}FT.max=FT.hp;f.flee=0;$('fight').classList.add('on');$('fname').textContent=f.sp.n;toast(tt('fightStart').replace('{n}',f.sp.n));pop(f.p,'!','#ff5050');beep(220,.15,'sawtooth',.07);setTimeout(()=>beep(180,.2,'sawtooth',.07),150)}
 function endFight(){redOff();FT=null;fightCool=TT+10;$('fight').classList.remove('on')}
-function respawnFish(f){scene.remove(f.m);const i=fish.indexOf(f);if(i>=0)fish.splice(i,1);fish.push(spawn(f.z,true))}
+function respawnFish(f){scene.remove(f.m);const i=fish.indexOf(f);if(i>=0)fish.splice(i,1);if(f.gh)mpCaught(f);else fish.push(spawn(f.z,true))}
 function fightHit(f,pd){if(!FT||FT.f!==f){if(FT||pd)return;startFight(f)}const dmg=pd||1+Math.max(0,S.gun-f.z);FT.hp-=dmg;FT.hf=1;pop(f.p,'-'+dmg,'#ffd23f');beep(500,.08,'square',.05);f.flee=0;FT.bite=Math.max(FT.bite,.8);
  if(FT.hp<=0){const sp=f.sp,c=Math.round(sp.v*CM());S.st.f++;S.st.e+=c;S.coins+=c;burst(f.p,'#ffd23f',40,9,.18,0);{const[x,y]=scr3(f.p);flyCoins(x,y,Math.round(4+Math.log10(c+1)*3))}toast(tt('fightWin').replace('{n}',sp.n).replace('{c}',bigN(c,1e7)));beep(660,.12);setTimeout(()=>beep(990,.25),130);
   const cap=BAGS[S.bag].cap;if(sp.w<=cap&&bagW()+sp.w<=cap){S.bagItems.push(sp.id);pop(f.p,sp.n+'!')}respawnFish(f);endFight();ui();save()}}
@@ -1196,7 +1196,7 @@ function hitFish(f){const sp=f.sp,cap=BAGS[S.bag].cap;
  if(f.z>S.gun){f.flee=1.5;f.yaw=Math.atan2(-(f.p.z-D.p.z),f.p.x-D.p.x);sayOnce('g'+f.z,()=>{pop(f.p,TX.need(GUNS[f.z].n),'#ff9a8a');beep(160,.15,'sawtooth',.05)});return}
  if(sp.w>cap){sayOnce('h',()=>{pop(f.p,TX.heavy(BAGS.find(b=>b.cap>=sp.w).n),'#ffd23f');beep(160,.15,'sawtooth',.05)});return}
  if(bagW()+sp.w>cap){sayOnce('f',()=>{pop(f.p,tt('bagFull'),'#ffd23f');toast(tt('bagFullToast'));beep(160,.15,'sawtooth',.05)});return}
- burst(f.p,f.mut?f.mut.col:isNewC(sp)?'#ffe066':'#9ff3ff',f.mut?40:isNewC(sp)?26:16,6,.14,0);S.bagItems.push(sp.id);if(f.mut){S.st.m=(S.st.m||0)+1;S.mutB=(S.mutB||0)+sp.v*(f.mut.x-1);toast('✨ '+mutName(f.mut,sp.n)+' · x'+f.mut.x);SND.chime(true)}S.st.c++;eggProg(f.z);scene.remove(f.m);fish.splice(fish.indexOf(f),1);fish.push(spawn(f.z,true));
+ burst(f.p,f.mut?f.mut.col:isNewC(sp)?'#ffe066':'#9ff3ff',f.mut?40:isNewC(sp)?26:16,6,.14,0);S.bagItems.push(sp.id);if(f.mut){S.st.m=(S.st.m||0)+1;S.mutB=(S.mutB||0)+sp.v*(f.mut.x-1);toast('✨ '+mutName(f.mut,sp.n)+' · x'+f.mut.x);SND.chime(true)}S.st.c++;eggProg(f.z);scene.remove(f.m);fish.splice(fish.indexOf(f),1);if(f.gh)mpCaught(f);else fish.push(spawn(f.z,true));
  const isNew=!S.aq[sp.id]&&S.bagItems.filter(i=>i===sp.id).length===1;pop(f.p,(isNew?tt('newTag'):'')+(f.mut?mutName(f.mut,sp.n):sp.n)+'!',f.mut?f.mut.col:null);SND.chime(isNew);if(isNew)toast(TX.newCreature(sp.n));ui()}
 function deliver(){if(S.petBag&&S.petBag.length){S.bagItems.push(...S.petBag);S.petBag=[]}if(!S.bagItems.length)return;let sum=0,nw=0;for(const id of S.bagItems){if(!S.aq[id])nw++;S.aq[id]=(S.aq[id]||0)+1;sum+=BYID[id].v}
  sum+=S.mutB||0;S.mutB=0;if(EV.cur==='golden')sum*=2;sum=Math.round(sum*CM());S.st.d+=S.bagItems.length;S.st.e+=sum;const n=S.bagItems.length;S.bagItems=[];S.coins+=sum;toast(TX.delivered(n,sum,nw));{const[x,y]=scr3(bagMesh.position);flyCoins(x,y,Math.round(4+Math.log10(sum+1)*3))}burst(bagMesh.position,'#ffd23f',24,6,.14,0);beep(523,.12);setTimeout(()=>beep(784,.18),120);autoUp=false;save();ui()}
@@ -1215,7 +1215,7 @@ function env(y){const d=clamp(-y/300,0,1);let i=0;while(i<FOG.length-2&&d>FOG[i+
  {const W=activeMods().map(m=>m.spec.world).filter(Boolean).pop();if(W){const dk=W.darkness||0;if(W.fogColor){fogCol.lerp(new T3.Color(W.fogColor),.6);scene.fog.color.copy(fogCol);R.setClearColor(fogCol)}scene.fog.density*=1+dk*1.2;sun.intensity*=1-dk*.75;hemi.intensity*=1-dk*.75;amb.intensity*=(W.lightMul||1)}}}
 
 /* ---------- loop pieces ---------- */
-const labelPool=[];function label(i){if(!labelPool[i]){const d=document.createElement('div');d.className='lab';$('labels').appendChild(d);labelPool[i]=d}return labelPool[i]}
+const labelPool=[];function label(i){if(!labelPool[i]){const d=document.createElement('div');d.className='lab';$('labels').appendChild(d);labelPool[i]=d}labelPool[i].style.background='';return labelPool[i]}
 let W=1,H=1;
 function pxr(h){const q=S.gfx||'high',dp=devicePixelRatio||1;if(S.style==='pixel')return Math.min(1,(q==='low'?120:q==='med'?150:180)/(h||600));return Math.min((q==='low'?Math.min(1,dp):q==='med'?Math.min(1.25,dp):Math.min(2,dp))*DYN,Math.sqrt(3.7e6/Math.max(1,innerWidth*innerHeight)))}
 
@@ -1245,30 +1245,57 @@ function vrTick(dt){const se=R.xr.getSession&&R.xr.getSession();if(!se)return;co
 const _sp0=V(0,0,0),_sq=V(0,0,0),_sseg=new T3.Line3();/* ---------- multiplayer: see other divers live (no chat). Web: our server (lobbies + optional password). Claude page: the room capability. ---------- */
 const MPHOST='aquadive-mp.bilgehane.workers.dev';
 const MP={mode:null,room:null,nr:null,ws:null,o:{},sent:'',st:0,cnt:0,lobby:'',pw:'',want:false,retry:0,err:'',lastC:null,ct:0};
-/* team money: back to your own coins when you leave the team lobby */function mpSolo(){if(S.soloC!=null){S.coins=S.soloC;delete S.soloC;ui()}MP.lastC=null;window.MPT=false}
+/* team money: back to your own coins when you leave the team lobby */function mpSolo(){try{mpMirOff()}catch(e){}if(S.soloC!=null){S.coins=S.soloC;delete S.soloC;ui()}MP.lastC=null;rtStop();window.MPT=false}
+/* claude.ai room: team money from everyone's presence. pot = base + my + sum(peer d - d at start) */
+const RT={on:false,sid:Math.random().toString(36).slice(2,10),base:0,my:0,d0:{},last:{},pot:null,t0:0};
+function rtStart(){RT.on=true;RT.my=0;RT.d0={};RT.last={};RT.pot=null;RT.t0=TT||0}
+function rtStop(){RT.on=false;RT.pot=null}
+function rtPeers(list){if(!RT.on)return;const seen={};for(const p of list){const m=p.tm;if(!m||typeof m.s!=='string'||m.s===RT.sid)continue;const d=+m.d;if(!Number.isFinite(d))continue;seen[m.s]=1;
+  if(RT.pot==null){continue}const pp=+m.p;if(m.s<RT.sid&&pp>=0&&(TT||0)-RT.ti<6&&Math.abs(pp-RT.pot)>.5){/* two started alone at once: the smaller id wins */RT.base=pp-(d-(RT.d0[m.s]??d));RT.my=0;for(const q of list)if(q&&q.tm&&q.tm.s!==RT.sid)RT.d0[q.tm.s]=RT.last[q.tm.s]=+q.tm.d||0;RT.d0[m.s]=RT.last[m.s]=d;RT.base=pp;RT.pot=pp;S.coins=pp;ui();RT.ti=-99;continue}if(!(m.s in RT.d0))RT.d0[m.s]=d;RT.last[m.s]=d}
+ if(RT.pot==null){/* first look: copy the pot of someone already here, else our saved team coins */const tp=list.map(p=>p.tm).filter(m=>m&&m.s!==RT.sid&&Number.isFinite(+m.p)&&+m.p>=0);if(tp.length||(TT||0)-RT.t0>2.5){if(S.soloC==null)S.soloC=S.coins;const saved=(S.teamC||{})[MP.lobby];RT.base=tp.length?+tp[0].p:(Number.isFinite(saved)?saved:S.coins);for(const m of tp){RT.d0[m.s]=+m.d||0;RT.last[m.s]=+m.d||0}RT.pot=RT.base;RT.ti=TT||0;S.coins=RT.pot;window.MPT=true;ui();toast(PT('mpTeam'))}return}
+ for(const k in RT.d0)if(!seen[k]){RT.base+=(RT.last[k]||0)-RT.d0[k];delete RT.d0[k];delete RT.last[k]}}
+function rtTick(){if(!RT.on||RT.pot==null)return;const d=S.coins-RT.pot;RT.my+=d;let pot=RT.base+RT.my;for(const k in RT.d0)pot+=(RT.last[k]||0)-RT.d0[k];pot=Math.max(0,pot);if(pot!==S.coins){S.coins=pot;ui()}RT.pot=pot;S.teamC=S.teamC||{};S.teamC[MP.lobby]=pot}
+/* SHARED FISH: in a team, the player with the smallest key is the leader. Teammates near the leader see the leader's fish. */
+MP.key=RT.sid;MP.mir=false;MP.cg=[];MP.done=new Map();MP.snapT=-99;MP.L=null;MP.stash=null;MP.fxT=0;
+function mpLeader(){if(!window.MPT)return null;let best=MP.key,bo=null;for(const k in MP.o){const o=MP.o[k];if(!o.p||!o.k||o.a!==(S.area||0))continue;if(o.k<best){best=o.k;bo=o}}return bo}
+function mpCaught(f){MP.cg.push([f.uid,TT]);}
+function mpGhost(e,L){const sp=BYID[e[1]]||(ensureSp(e[1]),BYID[e[1]]);if(!sp)return null;const m=buildCreature(sp);const f={uid:e[0],sp,z:e[2]|0,m,yaw:+e[7]||0,ty:+e[7]||0,turn:0,tt:0,ph:rnd(0,TAU),flee:0,spd:2,gh:L,p:V(+e[4],+e[5],+e[6]),tp:V(+e[4],+e[5],+e[6])};f.by=f.p.y;m.position.copy(f.p);scene.add(m);const M=MUTS.find(x=>x.k===e[3]);if(M)mutate(f,M);return f}
+function mpMirOn(){if(MP.mir)return;if(FT)return;MP.mir=true;MP.stash=fish.filter(f=>!f.gh);for(const f of MP.stash)scene.remove(f.m);fish.length=0}
+function mpMirOff(){if(!MP.mir)return;if(FT&&FT.f&&FT.f.gh)return;MP.mir=false;for(const f of fish)if(f.gh)scene.remove(f.m);const keep=fish.filter(f=>!f.gh);fish.length=0;for(const f of (MP.stash||[]))if(f.m){scene.add(f.m);fish.push(f)}for(const f of keep)fish.push(f);MP.stash=null;if(fish.filter(f=>f.z<5).length<20)fillFish()}
+function mpSnap(fs,L){if(!Array.isArray(fs))return;MP.snapT=TT;mpMirOn();if(!MP.mir)return;const have={};for(const f of fish)if(f.gh)have[f.uid]=f;const seen={};
+ for(const e of fs.slice(0,60)){if(!Array.isArray(e)||e.length<8)continue;const id=L+':'+e[0];if(MP.cg.some(c=>c[0]===id))continue;seen[id]=1;let f=have[id];if(!f){f=mpGhost(e,L);if(!f)continue;f.uid=id;fish.push(f)}else{f.tp.set(+e[4],+e[5],+e[6]);f.ty=+e[7]||0;if(e[3]&&!f.mut){const M=MUTS.find(x=>x.k===e[3]);if(M)mutate(f,M)}}}
+ for(let i=fish.length-1;i>=0;i--){const f=fish[i];if(f.gh&&!seen[f.uid]&&!(FT&&FT.f===f)){scene.remove(f.m);fish.splice(i,1)}}}
+function mpFx(k,fx){if(!fx||typeof fx!=='object')return;const L=mpLeader();
+ if(Array.isArray(fx.fs)&&L&&L.k===k&&L.p.distanceTo(D.p)<100)mpSnap(fx.fs,k);
+ if(Array.isArray(fx.cg)&&!L){for(const c of fx.cg.slice(0,20)){if(typeof c!=='string')continue;const[lk,n]=c.split(':');if(lk!==MP.key||MP.done.has(c))continue;MP.done.set(c,TT);const f=fish.find(x=>!x.gh&&String(x.uid)===n);if(f&&!(FT&&FT.f===f))respawnFish(f)}}}
+function mpFxTick(){for(const [c,t] of MP.done)if(TT-t>30)MP.done.delete(c);MP.cg=MP.cg.filter(c=>TT-c[1]<10);
+ const L=mpLeader();if(MP.mir&&(!L||L.p.distanceTo(D.p)>110||TT-MP.snapT>3))mpMirOff();
+ if(!window.MPT)return null;const fx={};if(MP.cg.length)fx.cg=MP.cg.map(c=>c[0]);
+ if(!L){const tm=Object.values(MP.o).filter(o=>o.p&&o.k&&o.a===(S.area||0)&&o.p.distanceTo(D.p)<140);if(tm.length){const fs=[];for(const f of fish){if(f.gh||!f.uid||fs.length>=45)continue;if(!tm.some(o=>o.p.distanceTo(f.p)<110))continue;fs.push([f.uid,f.sp.id,f.z,f.mut?f.mut.k:0,+f.p.x.toFixed(1),+f.p.y.toFixed(1),+f.p.z.toFixed(1),+f.yaw.toFixed(2)])}fx.fs=fs}}
+ return (fx.fs||fx.cg)?fx:null}
 function mpTeamCoins(v){v=+v;if(!Number.isFinite(v)||v<0)return;const first=MP.lastC==null;if(first&&S.soloC==null)S.soloC=S.coins;const pend=first?0:S.coins-MP.lastC;S.coins=Math.max(0,v+pend);MP.lastC=v;window.MPT=true;ui();if(first)toast(PT('mpTeam'))}
 function mpName(v){return String(v==null?'':v).replace(/[^\p{L}\p{N} ]/gu,'').trim().slice(0,16)||'Diver'}
 function mpLob(v){return String(v||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/ +/g,' ').slice(0,20)||'ocean'}
 function mpMesh(){const d=buildDiver();const rm=[];d.g.traverse(o=>{if(o.isLight)rm.push(o)});for(const o of rm)o.parent&&o.parent.remove(o);d.g.visible=false;scene.add(d.g);return d}
-function mpSet(id,n,q){let o=MP.o[id];if(!o){o=MP.o[id]={d:mpMesh(),p:null,t:V(0,0,0),yaw:0,ty:0,a:0,b:false,n:'Diver'}}if(n!=null)o.n=mpName(n);if(q){const x=+q.x,y=+q.y,z=+q.z;if([x,y,z].every(Number.isFinite)){o.t.set(clamp(x,-1e4,1e4),clamp(y,-1e6,50),clamp(z,-1e4,1e4));if(!o.p)o.p=o.t.clone();o.ty=Number.isFinite(+q.r)?+q.r:0;o.a=+q.a||0;o.b=!!q.b}}mpCount()}
+function mpSet(id,n,q){let o=MP.o[id];if(!o){o=MP.o[id]={d:mpMesh(),p:null,t:V(0,0,0),yaw:0,ty:0,a:0,b:false,n:'Diver'}}if(n!=null)o.n=mpName(n);if(q){const x=+q.x,y=+q.y,z=+q.z;if([x,y,z].every(Number.isFinite)){o.t.set(clamp(x,-1e4,1e4),clamp(y,-1e6,50),clamp(z,-1e4,1e4));if(!o.p)o.p=o.t.clone();o.ty=Number.isFinite(+q.r)?+q.r:0;o.a=+q.a||0;o.b=!!q.b;if(typeof q.k==='string')o.k=q.k.slice(0,12)}}mpCount()}
 function mpDrop(id){const o=MP.o[id];if(!o)return;scene.remove(o.d.g);delete MP.o[id];mpCount()}
 function mpClear(){for(const k in MP.o){scene.remove(MP.o[k].d.g);delete MP.o[k]}mpCount()}
 function mpCount(){MP.cnt=Object.keys(MP.o).length;const el=$('mpbN');if(el)el.textContent=MP.want&&(MP.ws&&MP.ws.readyState===1||MP.nr)?' 👥'+(MP.cnt+1):'';if(typeof renderMp==='function'&&$('mpm')&&$('mpm').classList.contains('on'))renderMp()}
-function mpRoomPeers(ch){const seen=new Set();for(const p of ch.peers){if(p.isMe||p.kind!=='viewer')continue;seen.add(p.peer);mpSet(p.peer,(p.presence||{}).n,p.presence||{})}for(const k in MP.o)if(!seen.has(k))mpDrop(k)}
+function mpRoomPeers(ch){try{rtPeers(ch.peers.filter(p=>!p.isMe).map(p=>p.presence||{}))}catch(e){}const seen=new Set();for(const p of ch.peers){if(p.isMe||p.kind!=='viewer')continue;seen.add(p.peer);mpSet(p.peer,(p.presence||{}).n,p.presence||{});const pr=p.presence||{};if(pr.fx&&typeof pr.k==='string')mpFx(pr.k,pr.fx)}for(const k in MP.o)if(!seen.has(k))mpDrop(k)}
 async function mpJoin(lobby,pw){lobby=mpLob(lobby);pw=String(pw||'').slice(0,32);if(S.soloC!=null&&(lobby==='ocean'||lobby!==S.mpLob))mpSolo();mpLeave(true);MP.want=true;MP.lobby=lobby;MP.pw=pw;MP.err='';MP.retry=0;S.mpLob=lobby;S.mpPw=pw;S.mpOff=0;
- if(MP.room){MP.mode='room';try{let nm='lob-'+lobby.replace(/ /g,'-');if(pw){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(lobby+'|'+pw));nm+='-'+[...new Uint8Array(h)].slice(0,5).map(b=>b.toString(16).padStart(2,'0')).join('')}MP.nr=await MP.room.join(nm.slice(0,48));if(!MP.want){MP.nr.leave();MP.nr=null;return}MP.nr.onPeers(mpRoomPeers,()=>{MP.nr=null;mpClear()});MP.sent=''}catch(e){MP.err='off';MP.nr=null}mpCount();return}
+ if(MP.room){MP.mode='room';try{let nm='lob-'+lobby.replace(/ /g,'-');if(pw){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(lobby+'|'+pw));nm+='-'+[...new Uint8Array(h)].slice(0,5).map(b=>b.toString(16).padStart(2,'0')).join('')}MP.nr=await MP.room.join(nm.slice(0,48));if(!MP.want){MP.nr.leave();MP.nr=null;return}MP.nr.onPeers(mpRoomPeers,()=>{MP.nr=null;mpClear()});MP.sent='';if(lobby!=='ocean')rtStart();else rtStop()}catch(e){MP.err='off';MP.nr=null}mpCount();return}
  MP.mode='ws';mpWs()}
 function mpWs(){if(!MP.want)return;let ws;try{ws=new WebSocket('wss://'+MPHOST+'/ws?lobby='+encodeURIComponent(MP.lobby)+'&n='+encodeURIComponent(mpName(S.name))+'&pw='+encodeURIComponent(MP.pw)+'&c='+Math.floor(S.coins))}catch(e){MP.err='off';mpCount();return}MP.ws=ws;MP.sent='';
  ws.onopen=()=>{MP.retry=0;MP.err=''};
  ws.onmessage=ev=>{if(ws!==MP.ws)return;let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!m||typeof m!=='object')return;
   if(m.t==='hi'){mpClear();for(const q of (Array.isArray(m.players)?m.players:[]).slice(0,32))mpSet(String(q.id),q.n,q.st);MP.sent='';mpCount();toast(PT('mpIn')(MP.lobby))}
-  else if(m.t==='j'){mpSet(String(m.id),m.n,null)}else if(m.t==='s'){mpSet(String(m.id),null,m.st)}else if(m.t==='l'){mpDrop(String(m.id))}else if(m.t==='c'){mpTeamCoins(m.v)}
+  else if(m.t==='j'){mpSet(String(m.id),m.n,null)}else if(m.t==='s'){mpSet(String(m.id),null,m.st)}else if(m.t==='l'){mpDrop(String(m.id))}else if(m.t==='c'){mpTeamCoins(m.v)}else if(m.t==='f'){const o=MP.o[String(m.id)];if(o&&o.k)mpFx(o.k,m.fx)}
   else if(m.t==='err'){MP.want=false;MP.err=m.e==='pw'?'pw':'full';toast(PT(m.e==='pw'?'mpWrong':'mpFull'));mpCount()}};
  ws.onclose=()=>{if(ws!==MP.ws)return;MP.ws=null;mpClear();MP.lastC=null;if(MP.want){MP.retry=Math.min((MP.retry||1)*2,60);MP.err='off';setTimeout(()=>{if(MP.want&&!MP.ws)mpWs()},MP.retry*1000)}mpCount()};
  ws.onerror=()=>{}}
 function mpLeave(keepWant){if(!keepWant){MP.want=false;S.mpOff=1;mpSolo()}else MP.lastC=null;if(MP.ws){const w=MP.ws;MP.ws=null;try{w.close()}catch(e){}}if(MP.nr){try{MP.nr.leave()}catch(e){}MP.nr=null}mpClear();if(!keepWant)mpCount()}
-function mpInfo(){return{team:!!window.MPT,teamC:MP.lastC,solo:S.soloC,mode:MP.mode,want:MP.want,lobby:MP.lobby,pw:!!MP.pw,cnt:MP.cnt,err:MP.err,on:!!(MP.ws&&MP.ws.readyState===1)||!!MP.nr,names:Object.values(MP.o).map(o=>o.n)}}
-function mpTick(dt,t){MP.ct-=dt;if(MP.ct<=0){MP.ct=.25;if(MP.lastC!=null&&MP.ws&&MP.ws.readyState===1){const d=S.coins-MP.lastC;if(d){MP.lastC=S.coins;try{MP.ws.send(JSON.stringify({t:'c',d}))}catch(e){}}}}MP.st-=dt;if(MP.st<=0){MP.st=.1;const st={n:mpName(S.name),a:S.area||0,x:+D.p.x.toFixed(2),y:+D.p.y.toFixed(2),z:+D.p.z.toFixed(2),r:+D.yaw.toFixed(2),b:B.on?1:0};const js=JSON.stringify(st);if(js!==MP.sent){if(MP.ws&&MP.ws.readyState===1){MP.sent=js;try{MP.ws.send(JSON.stringify({t:'s',st}))}catch(e){}}else if(MP.nr){MP.sent=js;MP.nr.presence(st).catch(()=>{})}}}
+function mpInfo(){return{team:!!window.MPT,teamC:MP.nr?RT.pot:MP.lastC,solo:S.soloC,mode:MP.mode,want:MP.want,lobby:MP.lobby,pw:!!MP.pw,cnt:MP.cnt,err:MP.err,on:!!(MP.ws&&MP.ws.readyState===1)||!!MP.nr,names:Object.values(MP.o).map(o=>o.n)}}
+function mpTick(dt,t){MP.fxT-=dt;if(MP.fxT<=0){MP.fxT=.25;const fx=mpFxTick();if(fx){if(MP.ws&&MP.ws.readyState===1){try{MP.ws.send(JSON.stringify({t:'f',fx}))}catch(e){}}else if(MP.nr)MP.fx=fx}else MP.fx=null}MP.ct-=dt;if(MP.ct<=0){MP.ct=.25;if(MP.nr&&RT.on){if(RT.pot==null)rtPeers([]);rtTick()}if(MP.lastC!=null&&MP.ws&&MP.ws.readyState===1){const d=S.coins-MP.lastC;if(d){MP.lastC=S.coins;try{MP.ws.send(JSON.stringify({t:'c',d}))}catch(e){}}}}MP.st-=dt;if(MP.st<=0){MP.st=.1;const st={n:mpName(S.name),a:S.area||0,x:+D.p.x.toFixed(2),y:+D.p.y.toFixed(2),z:+D.p.z.toFixed(2),r:+D.yaw.toFixed(2),b:B.on?1:0,k:MP.key};if(MP.nr&&MP.fx)st.fx=MP.fx;if(MP.nr&&RT.on)st.tm={s:RT.sid,d:+RT.my.toPrecision(15),p:RT.pot==null?-1:+RT.pot.toPrecision(15)};const js=JSON.stringify(st);if(js!==MP.sent){if(MP.ws&&MP.ws.readyState===1){MP.sent=js;try{MP.ws.send(JSON.stringify({t:'s',st}))}catch(e){}}else if(MP.nr){MP.sent=js;MP.nr.presence(st).catch(()=>{})}}}
  for(const k in MP.o){const o=MP.o[k],g=o.d.g;const show=!!o.p&&o.a===(S.area||0);g.visible=show;if(!show)continue;if(o.p.distanceTo(o.t)>30)o.p.copy(o.t);else o.p.lerp(o.t,Math.min(1,dt*8));let dy=o.ty-o.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));o.yaw+=dy*Math.min(1,dt*8);g.position.copy(o.p);g.rotation.set(0,o.yaw,o.b?Math.PI/2:0);const kk=Math.sin(t*6+k.length)*.3;o.d.legs[0].rotation.z=kk;o.d.legs[1].rotation.z=-kk}}
 function mpLabels(n){if(view!=='dive')return n;for(const k in MP.o){const o=MP.o[k];if(!o.d.g.visible||!o.p)continue;const dd=o.p.distanceTo(D.p);const v=o.p.clone().add(V(0,1.5,0)).project(cam);let edge=false;if(v.z>1){v.x=-v.x;v.y=-v.y;edge=true}if(Math.abs(v.x)>.92||Math.abs(v.y)>.88){edge=true;const k2=Math.max(Math.abs(v.x)/.92,Math.abs(v.y)/.88);v.x/=k2;v.y/=k2}const el=label(n++);el.textContent=(edge?'👥 ':'')+o.n+(dd>20?' · '+Math.round(dd)+'m':'');el.style.color='';el.className='lab mp'+(edge?' edge':'');el.style.display='block';el.style.left=(v.x+1)/2*W+'px';el.style.top=(1-v.y)/2*H+'px'}return n}
 setTimeout(async()=>{try{if(window.claude&&typeof window.claude.use==='function'){const room=await window.claude.use('room');if(room)MP.room=room}}catch(e){}if(!S.mpOff)mpJoin(S.mpLob||'ocean',S.mpPw||'')},0);
@@ -1305,7 +1332,7 @@ function update(dt,t){
  if(FP()){const eye=D.p.clone().add(V(0,.32,0)).addScaledVector(fwd(),.45);camPos.copy(eye);cam.position.copy(eye);if(SHK>0){cam.position.x+=rnd(-1,1)*SHK*.25;cam.position.y+=rnd(-1,1)*SHK*.25}cam.lookAt(eye.clone().addScaledVector(fwd(),10))}
  DV.g.visible=!FP();
  }
- for(const f of fish){const s=f.sp;f.flee-=dt;if(FT&&FT.f===f){fightAI(f,dt);fightRed(TT,dt);f.m.visible=true;f.m.position.copy(f.p);f.m.rotation.y=f.yaw;f.m.rotation.z=0;f.m.userData.anim(t*2+f.ph);continue}f.tt-=dt;if(f.tt<0){f.tt=rnd(2,5);f.turn=rnd(-.5,.5)}
+ for(const f of fish){const s=f.sp;f.flee-=dt;if(f.gh&&!(FT&&FT.f===f)){if(f.p.distanceTo(f.tp)>25)f.p.copy(f.tp);else f.p.lerp(f.tp,Math.min(1,dt*5));let dy=f.ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*6);const nr=Math.abs(f.p.y-D.p.y)<70;f.m.visible=nr;if(nr){f.m.position.copy(f.p);f.m.rotation.y=f.yaw;f.m.userData.anim(t+f.ph)}continue}if(FT&&FT.f===f){fightAI(f,dt);fightRed(TT,dt);f.m.visible=true;f.m.position.copy(f.p);f.m.rotation.y=f.yaw;f.m.rotation.z=0;f.m.userData.anim(t*2+f.ph);continue}f.tt-=dt;if(f.tt<0){f.tt=rnd(2,5);f.turn=rnd(-.5,.5)}
   f.yaw+=f.turn*dt;const v=f.spd*(f.flee>0?3.5:1);
   f.p.x+=Math.cos(f.yaw)*v*dt;f.p.z-=Math.sin(f.yaw)*v*dt;
   if(Math.hypot(f.p.x,f.p.z)>RAD-3)f.yaw=Math.atan2(f.p.z,-f.p.x)+rnd(-.4,.4);
@@ -1334,7 +1361,7 @@ function hud(){
  const dir=fwd(),a=D.p.clone().addScaledVector(dir,14).project(cam),cr=$('cross');cr.style.left=(a.x+1)/2*W+'px';cr.style.top=(1-a.y)/2*H+'px';
  let aim=false;for(const f of fish){const to=f.p.clone().sub(D.p),d=to.length();if(d<20+S.gun*3&&to.normalize().angleTo(dir)<.32){aim=true;break}}cr.classList.toggle('on',aim);
  let n=0;const cap=BAGS[S.bag].cap;
- if(S.name){const v=D.p.clone().add(V(0,1.5,0)).project(cam);if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const el=label(n++);el.textContent=S.name;el.style.color='';el.className='lab me';el.style.display='block';el.style.left=(v.x+1)/2*W+'px';el.style.top=(1-v.y)/2*H+'px'}}n=mpLabels(n);
+ if(S.name){const v=D.p.clone().add(V(0,1.5,0)).project(cam);if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const el=label(n++);el.textContent=S.name;el.style.color='';el.className='lab me';el.style.display='block';el.style.left=(v.x+1)/2*W+'px';el.style.top=(1-v.y)/2*H+'px'}}n=mpLabels(n);if(view==='dive')for(const f of fish){if(!f.mut||!f.m.visible||n>60)continue;const dd=f.p.distanceTo(D.p);if(dd>45||dd<=13)continue;const v=f.p.clone().add(V(0,(f.m.userData.r||1)+.9,0)).project(cam);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)continue;const el=label(n++);el.textContent='✨ '+mutName(f.mut,f.sp.n);el.className='lab mut';el.style.color=f.mut.k==='diamond'||f.mut.k==='gold'?'#2a1a00':'#fff';el.style.background=f.mut.k==='shadow'?'#5a2a9a':f.mut.col;el.style.display='block';el.style.left=(v.x+1)/2*W+'px';el.style.top=(1-v.y)/2*H+'px'}
  for(const f of fish){if(!f.m.visible)continue;if(f.p.distanceTo(D.p)>13)continue;const v=f.p.clone().add(V(0,f.m.userData.r+.3,0)).project(cam);if(v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1)continue;
   const lk=f.z>S.gun||f.sp.w>cap,el=label(n++);el.textContent=(f.mut?'✨'+mutName(f.mut,f.sp.n):f.sp.n)+(lk?tt('lockedTag'):'');el.style.color=f.mut&&!lk?(f.mut.k==='shadow'?'#c58cff':f.mut.col):'';el.className='lab'+(lk?' lock':'');el.style.display='block';el.style.left=(v.x+1)/2*W+'px';el.style.top=(1-v.y)/2*H+'px'}
  for(let i=n;i<labelPool.length;i++)labelPool[i].style.display='none'}
@@ -1498,7 +1525,7 @@ function petStep(dt,t){petSync();if(!PETS.length)return;S.petBag=S.petBag||[];co
  if(Q.tgt&&Q.tgt.p.distanceTo(D.p)>40)Q.tgt=null;
  if(d>.25){const yt=Math.atan2(-to.z,to.x);Q.yaw+=((yt-Q.yaw+Math.PI*5)%TAU-Math.PI)*Math.min(1,dt*6)}
  Q.m.position.copy(Q.p);Q.m.position.y+=Math.sin(t*2.2+n)*.12;Q.m.rotation.y=Q.yaw;Q.m.userData.anim(t*1.6+n)})}
-function petCatch(f){const sp=f.sp;S.petBag.push(sp.id);if(f.mut){S.st.m=(S.st.m||0)+1;S.mutB=(S.mutB||0)+sp.v*(f.mut.x-1);toast('✨ '+mutName(f.mut,sp.n)+' · x'+f.mut.x)}S.st.c++;burst(f.p,'#ff9be0',18,5,.12,0);scene.remove(f.m);fish.splice(fish.indexOf(f),1);fish.push(spawn(f.z,true));
+function petCatch(f){const sp=f.sp;S.petBag.push(sp.id);if(f.mut){S.st.m=(S.st.m||0)+1;S.mutB=(S.mutB||0)+sp.v*(f.mut.x-1);toast('✨ '+mutName(f.mut,sp.n)+' · x'+f.mut.x)}S.st.c++;burst(f.p,'#ff9be0',18,5,.12,0);scene.remove(f.m);fish.splice(fish.indexOf(f),1);if(f.gh)mpCaught(f);else fish.push(spawn(f.z,true));
  pop(f.p,PT('petCaught')+': '+sp.n,'#ffb0f0');SND.chime(false);eggProg(f.z);ui()}
 
 /* ---- mod hunters ---- */

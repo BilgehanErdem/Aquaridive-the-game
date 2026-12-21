@@ -20,6 +20,12 @@ export default {
       const q = new URL('https://lobby/ws'); q.searchParams.set('lobby', lobby); q.searchParams.set('n', u.searchParams.get('n') || ''); q.searchParams.set('pw', (u.searchParams.get('pw') || '').slice(0, 32)); q.searchParams.set('c', u.searchParams.get('c') || '0');
       return o.fetch(new Request(q, req));
     }
+    if (u.pathname === '/' || u.pathname === '/play') {
+      // The game itself, straight from the newest version on GitHub.
+      const r = await fetch('https://raw.githubusercontent.com/BilgehanErdem/Aquaridive-the-game/main/index.html', { cf: { cacheTtl: 60 } });
+      if (!r.ok) return new Response('The game could not load. Try again in a minute.', { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return new Response(r.body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+    }
     return new Response('AquaDive multiplayer server', { headers: cors });
   }
 };
@@ -47,10 +53,12 @@ export class Lobby {
     this.all({ t: 'j', id: me.id, n: me.n }, ws);
     this.report();
     ws.addEventListener('message', ev => {
-      const now = Date.now(); if (now - me.win > 1000) { me.win = now; me.cnt = 0; } if (++me.cnt > 20) return;
-      if (typeof ev.data !== 'string' || ev.data.length > 400) return;
+      const now = Date.now(); if (now - me.win > 1000) { me.win = now; me.cnt = 0; } if (++me.cnt > 40) return;
+      if (typeof ev.data !== 'string' || ev.data.length > 8000) return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m && m.t === 's' && m.st) { const s = m.st; me.st = { a: num(s.a, 0, 50) | 0, x: num(s.x, -1e4, 1e4), y: num(s.y, -1e6, 50), z: num(s.z, -1e4, 1e4), r: num(s.r, -100, 100), b: s.b ? 1 : 0 }; this.all({ t: 's', id: me.id, st: me.st }, ws); }
+      if (m && m.t !== 'f' && ev.data.length > 400) return;
+      if (m && m.t === 's' && m.st) { const s = m.st; me.st = { a: num(s.a, 0, 50) | 0, x: num(s.x, -1e4, 1e4), y: num(s.y, -1e6, 50), z: num(s.z, -1e4, 1e4), r: num(s.r, -100, 100), b: s.b ? 1 : 0, k: String(s.k || '').replace(/[^a-z0-9]/g, '').slice(0, 12) }; this.all({ t: 's', id: me.id, st: me.st }, ws); }
+      else if (m && m.t === 'f' && m.fx && typeof m.fx === 'object' && this.name !== DEF) { this.all({ t: 'f', id: me.id, fx: m.fx }, ws); }
       else if (m && m.t === 'c' && this.coins !== null && this.name !== DEF) { const d = +m.d; if (!Number.isFinite(d) || d === 0) return; this.coins = Math.max(0, this.coins + d); if (!Number.isFinite(this.coins)) this.coins = 0; this.state.storage.put(this.ck, this.coins); this.all({ t: 'c', v: this.coins }); }
     });
     const bye = () => { if (!this.p.has(ws)) return; this.p.delete(ws); this.all({ t: 'l', id: me.id }); if (!this.p.size) { this.pw = null; this.coins = null; } this.report(); };
