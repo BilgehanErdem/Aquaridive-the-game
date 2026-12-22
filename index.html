@@ -2012,7 +2012,7 @@ const lvehOn=()=>{const n=S.lvehOn||0;return n&&n<=(S.lveh||0)?n:0};
 function areaNames(){let pre='';try{pre=(PT('areaPre')||[])[S.area||0]||''}catch(e){}
  for(const L of[GUNS,BAGS,AIRS])for(const x of L){if(x._p&&x.n.startsWith(x._p))x.n=x.n.slice(x._p.length);x._p=pre;x.n=pre+x.n}
  for(const z of ZONES){if(z._p&&z.name.startsWith(z._p))z.name=z.name.slice(z._p.length);z._p=pre;z.name=pre+z.name}}
-function setArea(a){S.qs=S.qs||{};S.qs[S.area||0]={q:S.q,qb:S.qb,qn:S.qn};const Q=S.qs[a];if(Q){S.q=Q.q;S.qb=Q.qb;S.qn=Q.qn}else{S.q=0;S.qb=null;S.qn=0;if(typeof qSnap==='function')qSnap()}S.ag=S.ag||{};S.ag[S.area||0]={gun:S.gun,bag:S.bag,air:S.air,arm:S.arm||0,fin:S.fin||0};const st=stLv(),g=S.ag[a]||{gun:st,bag:st,air:st};S.gun=g.gun;S.bag=g.bag;S.air=g.air;S.arm=g.arm||0;S.fin=g.fin||0;S.area=a;areaNames()}
+function setArea(a){S.qs=S.qs||{};S.qs[S.area||0]={q:S.q,qb:S.qb,qn:S.qn};const Q=S.qs[a];if(Q){S.q=Q.q;S.qb=Q.qb;S.qn=Q.qn}else{S.q=0;S.qb=null;S.qn=0;if(typeof qSnap==='function')qSnap()}S.ag=S.ag||{};S.ag[S.area||0]={gun:S.gun,bag:S.bag,air:S.air,arm:S.arm||0,fin:S.fin||0,port:S.port||0};/* owner: a new area starts with NO gear and NO portal; each area keeps its own */const g=S.ag[a]||{gun:0,bag:0,air:0};S.gun=g.gun;S.bag=g.bag;S.air=g.air;S.arm=g.arm||0;S.fin=g.fin||0;S.port=g.port||0;S.area=a;areaNames()}
 const activeMods=()=>[];const modMul=k=>activeMods().reduce((a,m)=>a*(m.spec.player&&m.spec.player[k]||1),1);
 const PM=()=>1+.5*(S.rb||0);const PETMUL=[1.25,1.5,1.75,2];const petMulOf=id=>{const sp=BYID[id]||mpet(id);return sp?Math.round((1+.25*(5*sp.z+rarOf(sp)+1))*(1+(sp.a||0))*(sp.pmut?1+(sp.pmut.x-1)*.25:1)*100)/100:1};const petMul=()=>1+eqPets().reduce((a,id)=>a+petMulOf(id)-1,0);const CM=()=>PM()*petMul()*puX('rich')*modMul('coinMul')*AR().m;
 const QAREA=[['catch',5,50],['akinds',3,100],['deliver',5,150],['fight',1,300],['zone',2,500],['amut',1,800],['akinds',8,1200],['zone',3,2000],['catch',40,3000],['zone',4,5000]];
@@ -2424,6 +2424,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   h.insertBefore(a,h.firstChild);
 }catch(e){}})();
 </script>
-<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.4</div>
+<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.5</div>
 </body>
 </html>
