@@ -369,7 +369,7 @@ nav button:not([data-v="dive"]){transition:opacity .2s}body.offboat nav button:n
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
-addEventListener('keydown',e=>{if(e.target&&['modIn','fbIn','nameIn'].includes(e.target.id))e.stopImmediatePropagation()},true);addEventListener('keyup',e=>{if(e.target&&['fbIn','nameIn'].includes(e.target.id))e.stopImmediatePropagation()},true);addEventListener('keyup',e=>{if(e.target&&e.target.id==='modIn')e.stopImmediatePropagation()},true);
+/* owner: couldn't type 'hello' in the lobby box. Game keys never act while typing in ANY text box. */const isTyping=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)};addEventListener('keydown',e=>{if(isTyping(e))e.stopImmediatePropagation()},true);addEventListener('keyup',e=>{if(isTyping(e))e.stopImmediatePropagation()},true);addEventListener('keyup',e=>{if(e.target&&e.target.id==='modIn')e.stopImmediatePropagation()},true);
 {
 const TAU=Math.PI*2,$=id=>document.getElementById(id);
 const PS=n=>Math.max(3,Math.round(n*({low:.25,med:.55,high:1}[S.poly]||1))),LOWP=()=>S.poly==='low';
@@ -2441,6 +2441,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   h.insertBefore(a,h.firstChild);
 }catch(e){}})();
 </script>
-<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.8</div>
+<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.9</div>
 </body>
 </html>
