@@ -11,7 +11,7 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST' } });
     if (u.pathname === '/lobbies') { const r = env.REG.get(env.REG.idFromName('reg')); const res = await r.fetch('https://reg/list'); return new Response(await res.text(), { headers: { ...cors, 'Content-Type': 'application/json' } }); }
     if (u.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426, headers: cors });
@@ -19,6 +19,22 @@ export default {
       const o = env.LOBBY.get(env.LOBBY.idFromName(lobby));
       const q = new URL('https://lobby/ws'); q.searchParams.set('lobby', lobby); q.searchParams.set('n', u.searchParams.get('n') || ''); q.searchParams.set('pw', (u.searchParams.get('pw') || '').slice(0, 32)); q.searchParams.set('c', u.searchParams.get('c') || '0');
       return o.fetch(new Request(q, req));
+    }
+    if (u.pathname === '/feedback' && req.method === 'POST') {
+      // Feedback from the game's 💬 button, kept in a list the owner reads at /inbox?key=...
+      let m = {}; try { m = JSON.parse((await req.text()).slice(0, 6000)); } catch (e) {}
+      const t = String(m.t || '').trim().slice(0, 1500); if (!t) return new Response('empty', { status: 400, headers: cors });
+      const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + 'fb');
+      const r = env.REG.get(env.REG.idFromName('reg'));
+      const res = await r.fetch('https://reg/fb', { method: 'POST', body: JSON.stringify({ ip: ip.slice(0, 16), k: String(m.k || '').slice(0, 20), n: String(m.n || '').slice(0, 20), t, i: String(m.i || '').slice(0, 600), at: Date.now() }) });
+      return new Response(res.ok ? 'ok' : 'slow down', { status: res.status, headers: cors });
+    }
+    if (u.pathname === '/inbox') {
+      if (!env.INBOX_KEY || u.searchParams.get('key') !== env.INBOX_KEY) return new Response('Not found', { status: 404 });
+      const r = env.REG.get(env.REG.idFromName('reg')); const list = await (await r.fetch('https://reg/fbl')).json();
+      const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const rows = list.map(f => `<div class="f"><b>${esc(f.k)}</b> ${f.n ? 'from <b>' + esc(f.n) + '</b>' : ''} <small>${new Date(f.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</small><p>${esc(f.t)}</p><small>${esc(f.i)}</small></div>`).join('') || '<p>No feedback yet.</p>';
+      return new Response(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AquaDive feedback</title><style>body{font:16px system-ui;background:#0b2236;color:#fff;max-width:760px;margin:20px auto;padding:0 12px}.f{background:#16405e;border-radius:12px;padding:12px;margin:10px 0}p{white-space:pre-wrap;font-size:18px}small{opacity:.7}</style><h1>💬 AquaDive feedback (${list.length})</h1>${rows}`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
     if (u.pathname === '/' || u.pathname === '/play') {
       // The game itself, straight from the newest version on GitHub.
@@ -68,9 +84,15 @@ export class Lobby {
 }
 
 export class Registry {
-  constructor(state) { this.l = new Map(); }
+  constructor(state) { this.state = state; this.l = new Map(); this.rate = new Map(); }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/fb') {
+      const m = await req.json(), now = Date.now(); const h = (this.rate.get(m.ip) || []).filter(t => now - t < 600e3);
+      if (h.length >= 5) return new Response('slow down', { status: 429 }); h.push(now); this.rate.set(m.ip, h);
+      delete m.ip; const list = (await this.state.storage.get('fb')) || []; list.unshift(m); await this.state.storage.put('fb', list.slice(0, 300)); return new Response('ok');
+    }
+    if (u.pathname === '/fbl') return new Response(JSON.stringify((await this.state.storage.get('fb')) || []));
     if (u.pathname === '/set') { const m = await req.json(); if (m.count > 0) this.l.set(m.name, { name: m.name, count: m.count, locked: !!m.locked, t: Date.now() }); else this.l.delete(m.name); return new Response('ok'); }
     const now = Date.now(); const out = [...this.l.values()].filter(x => now - x.t < 6 * 3600e3).sort((a, b) => b.count - a.count).slice(0, 30).map(({ name, count, locked }) => ({ name, count, locked }));
     if (!out.some(x => x.name === DEF)) out.unshift({ name: DEF, count: 0, locked: false });
