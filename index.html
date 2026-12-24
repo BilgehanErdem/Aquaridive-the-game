@@ -1003,7 +1003,7 @@ const trWall=M('#353041',{roughness:1,flatShading:LOWP(),side:T3.DoubleSide}),tr
  for(let i=0;i<40;i++){const s=Math.random()<.5?-1:1,r=mesh(DD,M('#3d3734',{roughness:1,flatShading:LOWP()}),s*rnd(TW+4,RAD),FLOOR+rnd(-.2,.4),rnd(-RAD,RAD),rnd(.4,2.2),rnd(.3,1.2),rnd(.4,2));r.rotation.y=rnd(0,TAU);scene.add(r)}
 }
 const surfGeo=new T3.PlaneGeometry(420,420,60,60);surfGeo.rotateX(-Math.PI/2);
-const surf=new T3.Mesh(surfGeo,new T3.MeshStandardMaterial({color:0x9fe8ff,emissive:0x3fb0d8,emissiveIntensity:.6,side:T3.DoubleSide,transparent:true,opacity:.85,roughness:.2,metalness:.2}));scene.add(surf);
+/* owner: the sea surface looked like an ultra-bright mirror sheet from land and from under the boat: less glow, less shine, and on land it looks like it does from the boat. */const surf=new T3.Mesh(surfGeo,new T3.MeshStandardMaterial({color:0x9fe8ff,emissive:0x3fb0d8,emissiveIntensity:.35,side:T3.DoubleSide,transparent:true,opacity:.85,roughness:.55,metalness:0}));scene.add(surf);
 const boat=new T3.Group(),hullMat=M('#c0392b',{roughness:.6}),boatX=new T3.Group();boat.add(boatX);{const BX=new T3.BoxGeometry(1,1,1);boat.add(mesh(BX,hullMat,0,0,0,7,1.2,2.6));boat.add(mesh(BX,M('#f2f2f2'),0,-.55,0,6.2,.2,2.4));
  boat.add(mesh(BX,M('#7a1f18'),0,-.75,0,5,.35,.3));
  boat.add(mesh(CYL,M('#d9c79c'),2.6,-4,0,.03,8,.03));boat.add(mesh(SPH,M('#ffd23f'),2.6,-8,0,.35));
@@ -1170,7 +1170,7 @@ const AMPS=[0,9,6,3,32,11],BIOC=[null,'#3f8a3a','#c8963f','#b09a40','#e8f0f6','#
 const LGC=[['#7cc850','#f2dc9a'],['#f4fbff','#dfeef6'],['#4f9a3a','#d8c890'],['#3a302c','#4a3a34'],['#b89aff','#d8c8ff'],['#ffb0d8','#ffe0ee'],['#6a9a4a','#e0cc90'],['#4a3a90','#6a5aa0']];
 const LSPH=new T3.SphereGeometry(1,9,7),LCYL=new T3.CylinderGeometry(1,1,1,7),LCONE=new T3.ConeGeometry(1,1,8),LOCT=new T3.OctahedronGeometry(1,0),LDD=new T3.DodecahedronGeometry(1,0),LBOX=new T3.BoxGeometry(1,1,1);
 const LMC={};const LM=(c,o)=>{const k=c+JSON.stringify(o||{});return LMC[k]||(LMC[k]=M(c,Object.assign({roughness:.8},o||{})))};
-const landMat=new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,flatShading:LOWP()});
+/* owner: land looked like a huge ultra-bright reflective sheet (sun 1.2 + sky light + bloom blew the pale sand to white). Matte, no shine, and colors dimmed so lit sand shows its real color. */const LDIM=.55;const landMat=new T3.MeshLambertMaterial({vertexColors:true,flatShading:LOWP()});
 /* props: one thing per spot, made of a few shapes */
 function landProp(a,k,R){const g=new T3.Group(),add=(geo,mat,x,y,z,sx,sy,sz)=>{const m=mesh(geo,mat,x,y,z,sx,sy,sz);g.add(m);return m};
  if(k<.32){const sc=.5+R()*1.6;add(LDD,LM(a===3?'#2e2622':a===1?'#e6f2fa':a===5?'#ffe0f0':'#8a8478',{roughness:1,flatShading:true}),0,sc*.3,0,sc,sc*.7,sc);return g}
@@ -1197,7 +1197,7 @@ function buildChunk(cx,cz){const x0=cx*CK,z0=cz*CK;let mx=-99;for(const[a,b]of[[
  const geo=new T3.PlaneGeometry(CK,CK,CKSEG,CKSEG);geo.rotateX(-Math.PI/2);const pp=geo.attributes.position,cols=new Float32Array(pp.count*3),c=new T3.Color();
  const[gc,sc]=LGC[S.area||0]||LGC[0],A=new T3.Color(gc),Bs=new T3.Color(sc);
  for(let i=0;i<pp.count;i++){const x=pp.getX(i)+x0+CK/2,z=pp.getZ(i)+z0+CK/2,y=landH(x,z),d=lD(x,z);pp.setY(i,y);
-  if(d<4)c.copy(Bs);else if(d<10)c.copy(Bs).lerp(A,(d-4)/6);else if(d<100)c.copy(A);else{const C=t=>t?BIOC[t]:A;c.setRGB(bioBlend(d,t=>C(t).r),bioBlend(d,t=>C(t).g),bioBlend(d,t=>C(t).b))}if(inZoo(x,z,1)&&!inZoo(x,z,-1.2))c.set('#c8a878');c.multiplyScalar(.9+.2*vhs(Math.floor(x*.7),Math.floor(z*.7)));if(y<0)c.lerp(LWAT,clamp(-y/7,0,.6));cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+  if(d<4)c.copy(Bs);else if(d<10)c.copy(Bs).lerp(A,(d-4)/6);else if(d<100)c.copy(A);else{const C=t=>t?BIOC[t]:A;c.setRGB(bioBlend(d,t=>C(t).r),bioBlend(d,t=>C(t).g),bioBlend(d,t=>C(t).b))}if(inZoo(x,z,1)&&!inZoo(x,z,-1.2))c.set('#c8a878');c.multiplyScalar(.9+.2*vhs(Math.floor(x*.7),Math.floor(z*.7)));if(y<0)c.lerp(LWAT,clamp(-y/7,0,.6));c.multiplyScalar(LDIM);cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
  geo.setAttribute('color',new T3.BufferAttribute(cols,3));geo.computeVertexNormals();
  const g=new T3.Group(),m=new T3.Mesh(geo,landMat);m.position.set(x0+CK/2,0,z0+CK/2);m.receiveShadow=true;g.add(m);
  let seed=((cx*73856093)^(cz*19349663)^((S.area||0)*83492791))>>>0;const R=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -1263,8 +1263,8 @@ function spawnWild(){const a=S.area||0;for(let tries=0;tries<12;tries++){const a
 function zooBuild(){const g=new T3.Group(),wd=LM('#8a5a2a'),y0=landH(ZOOC.x,ZOOC.z);const post=(a,t)=>{const[x,z]=zooW(a,t);g.add(mesh(LCYL,wd,x,y0+.7,z,.12,1.4,.12))};
  const rail=(a1,t1,a2,t2)=>{const[x1,z1]=zooW(a1,t1),[x2,z2]=zooW(a2,t2),L=Math.hypot(x2-x1,z2-z1);for(const h of[.55,1.15]){const r=mesh(LBOX,wd,(x1+x2)/2,y0+h,(z1+z2)/2,L,.12,.12);r.rotation.y=-Math.atan2(z2-z1,x2-x1);g.add(r)}};
  const S2=ZOOS,st=3;for(let k=-S2;k<S2;k+=st){post(S2,k);rail(S2,k,S2,k+st);post(k,S2);rail(k,S2,k+st,S2);post(k,-S2);rail(k,-S2,k+st,-S2);if(Math.abs(k+st/2)>3){post(-S2,k);rail(-S2,k,-S2,k+st)}}post(S2,S2);
- const cv=document.createElement('canvas');cv.width=512;cv.height=192;const tx=new T3.CanvasTexture(cv);const sign=new T3.Mesh(new T3.PlaneGeometry(6,2.25),new T3.MeshBasicMaterial({map:tx,side:T3.DoubleSide}));
- const[sx,sz]=zooW(-S2-.5,0);sign.position.set(sx,y0+3.6,sz);sign.rotation.y=Math.atan2(-LU.x,-LU.z);g.add(sign);for(const t of[-2.6,2.6]){const[x,z]=zooW(-S2-.5,t);g.add(mesh(LCYL,wd,x,y0+1.5,z,.14,3,.14))}
+ const cv=document.createElement('canvas');cv.width=512;cv.height=192;const tx=new T3.CanvasTexture(cv);const sign=new T3.Mesh(new T3.PlaneGeometry(6,2.25),new T3.MeshBasicMaterial({map:tx}));
+ const[sx,sz]=zooW(-S2-.5,0);sign.position.set(sx,y0+3.6,sz);sign.rotation.y=Math.atan2(-LU.x,-LU.z);g.add(sign);{/* back side reads the right way too (it was mirrored from inside the zoo) */const bk=sign.clone();bk.rotation.y+=Math.PI;bk.position.x+=LU.x*.02;bk.position.z+=LU.z*.02;g.add(bk)}for(const t of[-2.6,2.6]){const[x,z]=zooW(-S2-.5,t);g.add(mesh(LCYL,wd,x,y0+1.5,z,.14,3,.14))}
  ZOOSIGN={cv,tx};scene.add(g);ZOOG=g}
 const zooCount=()=>Object.values(S.zoo||{}).reduce((a,n)=>a+n,0);
 function zooSign(){if(!ZOOSIGN)return;const{cv,tx}=ZOOSIGN,c=cv.getContext('2d');c.fillStyle='#ffd23f';c.fillRect(0,0,512,192);c.strokeStyle='#8a5a2a';c.lineWidth=14;c.strokeRect(7,7,498,178);c.fillStyle='#3a2410';c.textAlign='center';c.font='bold 92px "Baloo 2",sans-serif';c.fillText('🦁 ZOO',256,104);c.font='bold 42px "Baloo 2",sans-serif';c.fillText(zooCount()+' · +'+bigN(Math.round(zooRaw()*CM()/AR().m))+'/s',256,165);tx.needsUpdate=true}
@@ -1592,7 +1592,7 @@ function update(dt,t){
  const sp2=snowGeo.attributes.position;for(let i=0;i<SN;i++){let y=sp2.getY(i)-dt*.25;if(y<-25)y+=50;sp2.setY(i,y)}sp2.needsUpdate=true;snow.position.copy(cam.position);
  if(cam.position.y>-60){const p=surfGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),zz=p.getZ(i);p.setY(i,Math.sin(x*.25+t*1.3)*.25+Math.cos(zz*.3+t)*.2)}p.needsUpdate=true;boat.position.y=.1+Math.sin(t*1.3)*.12;updDeck(dt,t);boat.rotation.x=Math.sin(t)*.03}
  deepTick(dt);hunTick(dt,t);mutTick(t);if(Math.floor(t*3)!==Math.floor((t-dt)*3))fightScan();if(!FT&&D.hp<maxHP()&&Math.floor(t/12)!==Math.floor((t-dt)/12))D.hp++;updWhale(dt,t);placePeople(t);petStep(dt,t);if(!B.on){stars.visible=moon.visible=false}updSchool(t);if(hiFx.visible)updJellies(t);caus.offset.set(t*.03,t*.017);
- snow.visible=!B.on;surf.material.emissiveIntensity=B.on?.04:.6;{const L=LOOKS[S.area||0]||LOOKS[0];surf.material.color.set(B.on?L.surfB:L.surf)}if(B.on)envSky();else env(D.p.y);
+ snow.visible=!B.on;surf.material.emissiveIntensity=(B.on||(typeof LAND!=='undefined'&&LAND.on))?.04:.35;{const L=LOOKS[S.area||0]||LOOKS[0];surf.material.color.set((B.on||(typeof LAND!=='undefined'&&LAND.on))?L.surfB:L.surf)}if(B.on)envSky();else env(D.p.y);
 }
 function hud(){
  if(FT){const mh=maxHP();$('fair').style.width=clamp(D.o2/maxAir(),0,1)*100+'%';$('fhp').style.width=Math.max(0,FT.hp/FT.max*100)+'%'}
@@ -2445,6 +2445,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   h.insertBefore(a,h.firstChild);
 }catch(e){}})();
 </script>
-<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.10</div>
+<div id="ver" style="position:fixed;left:6px;bottom:4px;z-index:50;font:600 10px 'Baloo 2',sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000">v2.11</div>
 </body>
 </html>
