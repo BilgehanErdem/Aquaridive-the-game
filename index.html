@@ -2411,7 +2411,7 @@ const svInfo=s=>`${s.name?esc(s.name)+' · ':''}🪙 ${bigN(Math.floor(s.coins||
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderSvX(){const b=$('svX');if(!b)return;const bak=lsG('aquadive_bak');let h=`<h4>🚚 ${PT('svXH')}</h4><p class="note">${PT('svXN')}</p>`;
  if(location.host!==SVNEWH)h+=`<button class="svb move" data-sx="move">🚀 ${PT('svMove')}</button>`;
- h+=`<div class="svXr"><button class="svb go" data-sx="copy">📋 ${PT('svCopy')}</button><button class="svb" data-sx="dl">📄 ${PT('svDl')}</button></div>`;
+ h+=`<div class="svXr"><button class="svb go" data-sx="copy">📋 ${PT('svCopy')}</button>${window.top===window?`<button class="svb" data-sx="dl">📄 ${PT('svDl')}</button>`:''}</div>`;
  if(SVCODE)h+=`<textarea id="svCode" readonly>${SVCODE}</textarea>`;
  h+=`<textarea id="svIn" placeholder="${esc(PT('svPaste'))}"></textarea><div class="svXr"><button class="svb go" data-sx="chk">📥 ${PT('svCheck')}</button><button class="svb" data-sx="file">📂 ${PT('svFileB')}</button></div><input type="file" id="svFile" accept=".txt,text/plain" style="display:none">`;
  if(svXmsg)h+=`<p class="note" style="color:#c0392b;font-weight:800">${svXmsg}</p>`;
